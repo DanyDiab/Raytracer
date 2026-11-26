@@ -13,7 +13,7 @@
 #include <vector>
 #include <format>
 
-constexpr int numFrames = 60;
+constexpr int numFrames = 120;
 
 const std::string frameDir = "./Frames/";
 
@@ -30,7 +30,7 @@ void renderFrames(int argc, char** argv){
         std::string frameFileName = std::format("{}{:03}.ppm", frameDir, i);
         FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName);
 
-        Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f/numFrames);
+        Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f/60);
     }
 }
 

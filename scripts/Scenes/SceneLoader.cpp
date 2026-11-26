@@ -21,7 +21,7 @@ Scenes::SceneInfo Scenes::LoadScene(SceneList scene){
     }
 }
 
-void Scenes::advanceSceneFrame(Scenes::SceneList scene, SceneInfo sceneInfo, float dt){
+void Scenes::advanceSceneFrame(Scenes::SceneList scene, SceneInfo& sceneInfo, float dt){
     switch (scene) {
         case BVHTEST:
             break;

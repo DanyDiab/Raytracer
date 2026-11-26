@@ -21,6 +21,6 @@ namespace Scenes{
     };
 
     SceneInfo LoadScene(SceneList scene);
-    void advanceSceneFrame(SceneList scene, SceneInfo sceneInfo, float deltaTime);
+    void advanceSceneFrame(SceneList scene, SceneInfo& sceneInfo, float deltaTime);
 
 }

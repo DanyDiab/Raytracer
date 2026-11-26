@@ -16,44 +16,59 @@ Scenes::SceneInfo LoadBallMoveScene(){
         .height = 540
     };
 
-    Camera cam(vi, glm::vec3(0.0f, 0.0f, 400.0f), glm::quat(glm::vec3(glm::radians(-8.0f), glm::radians(90.0f), 0.0f)));
+    Camera cam(vi, glm::vec3(0.0f, 0.0f, -140.0f), glm::quat(glm::vec3(glm::radians(0.0f), glm::radians(0.0f), 0.0f)));
 
     std::vector<Raytracer::Hittable> shapeList;
 
-
-    Raytracer::Sphere sphere = Raytracer::Sphere{
+    Raytracer::Sphere Metalsphere = Raytracer::Sphere{
         .radius = 50.0f,
-        .position = glm::vec3(0.0f, 50.0f, 100.0f),
+        .position = glm::vec3(0.0f, 0.0f, 70.0f),
     };
 
-    Raytracer::Hittable sphereHit = Raytracer::Hittable(sphere);
-    sphereHit.mat = {
-        .albedo = glm::vec3(0.0f),
-        .metallic = 0.0f,
+    Raytracer::Hittable MetalsphereHit = Raytracer::Hittable(Metalsphere);
+    MetalsphereHit.mat = {
+        .albedo = glm::vec3(1.0f, 0.0f, 0.0f),
+        .metallic = .3f,
     };
 
-    shapeList.push_back(sphereHit);
+    shapeList.push_back(MetalsphereHit);
+
+
+    Raytracer::Sphere glassSphere = Raytracer::Sphere{
+           .radius = 70.0f,
+           .position = glm::vec3(-100.0f, 0.0f, 0.0f),
+       };
+
+    Raytracer::Hittable glassSphereHit = Raytracer::Hittable(glassSphere);
+
+    glassSphereHit.mat = {
+        .albedo = glm::vec3(.8f, .8f, .8f),
+        .transmission = .8f,
+        .IOR = 1.52
+    };
+
+    shapeList.push_back(glassSphereHit);
 
     Raytracer::Triangle floorTri1 = Raytracer::Triangle{
-        .p1 = glm::vec3(-10000.0f, 0.0f, -10000.0f),
-        .p2 = glm::vec3(10000.0f, 0.0f, -10000.0f),
-        .p3 = glm::vec3(10000.0f, 0.0f, 10000.0f),
+        .p1 = glm::vec3(-10000.0f, -50.0f, -10000.0f),
+        .p2 = glm::vec3(10000.0f, -50.0f, -10000.0f),
+        .p3 = glm::vec3(10000.0f, -50.0f, 10000.0f),
     };
 
     Raytracer::Triangle floorTri2 = Raytracer::Triangle{
-        .p1 = glm::vec3(-10000.0f, 0.0f, -10000.0f),
-        .p2 = glm::vec3(10000.0f, 0.0f, 10000.0f),
-        .p3 = glm::vec3(-10000.0f, 0.0f, 10000.0f),
+        .p1 = glm::vec3(-10000.0f, -50.0f, -10000.0f),
+        .p2 = glm::vec3(10000.0f, -50.0f, 10000.0f),
+        .p3 = glm::vec3(-10000.0f, -50.0f, 10000.0f),
     };
 
     Raytracer::Hittable floorHit1 = Raytracer::Hittable(floorTri1);
     floorHit1.mat = {
-        .albedo = glm::vec3(0.8f),
+        .albedo = glm::vec3(0.2f, .6f, .2f),
     };
 
     Raytracer::Hittable floorHit2 = Raytracer::Hittable(floorTri2);
     floorHit2.mat = {
-        .albedo = glm::vec3(0.8f),
+        .albedo = glm::vec3(0.2f, .6f, .2f),
     };
 
     shapeList.push_back(floorHit1);
@@ -83,13 +98,15 @@ Scenes::SceneInfo LoadBallMoveScene(){
 }
 
 
-void advanceBallScene(Scenes::SceneInfo si, int dt){
-    Raytracer::Hittable hit = si.shapeList[0];
-    Raytracer::Sphere sphere = hit.shape.sphere;
+void advanceBallScene(Scenes::SceneInfo& si, float dt){
+    glm::vec3 moveDir(1.0,0.0f,0.0f);
+    float speed = 100.0f;
 
-    glm::vec3 moveDir(0.0,1.0f,0.0f);
-    float speed = .1f;
+    for(int i = 0; i < si.shapeList.size(); i++){
+        Raytracer::Hittable curr = si.shapeList.at(i);
+        if(curr.mat.transmission < .1f) continue;
+        si.shapeList[i].shape.sphere.position += moveDir * (speed * dt);
+    }
 
-    sphere.position += moveDir * (speed * dt);
     return;
 }
