@@ -10,7 +10,8 @@ namespace Scenes{
 
     enum SceneList{
         BVHTEST,
-        BUNNYMIRROR
+        BUNNYMIRROR,
+        BALLMOVE
     };
 
     struct SceneInfo{
@@ -20,5 +21,6 @@ namespace Scenes{
     };
 
     SceneInfo LoadScene(SceneList scene);
+    void advanceSceneFrame(SceneList scene, SceneInfo sceneInfo, float deltaTime);
 
 }

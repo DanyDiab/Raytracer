@@ -5,7 +5,7 @@ endif()
 project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 
 set(CMAKE_CUDA_ARCHITECTURES native)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
@@ -26,6 +26,7 @@ add_executable(Raytracer
     "${SCRIPTSDIR}/Scenes/SceneLoader.cpp"
     "${SCRIPTSDIR}/Scenes/BVHTestScene.cpp"
     "${SCRIPTSDIR}/Scenes/BunnyMirrorScene.cpp"
+    "${SCRIPTSDIR}/Scenes/BallMoveScene.cpp"
 
     "${CAMERA_RAYS_DIR}/Camera.cu"
     "${CAMERA_RAYS_DIR}/Ray.cu"

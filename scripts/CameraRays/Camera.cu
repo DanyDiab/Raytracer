@@ -33,8 +33,6 @@
 constexpr int maxNumBounces = 15;
 constexpr int samples = 1;
 
-constexpr int renderTimeSeconds = 60;
-
 Camera::Camera(ViewportInfo vi) {
     transform = {
         .position = glm::vec3(0,0,0),
@@ -71,7 +69,7 @@ __device__ glm::vec3 RayHittableCollision(Raytracer::Ray ray, Raytracer::Hittabl
     glm::vec3 outputtedLight = hi.mat.emittedColor;
 
     unsigned int seed = (unsigned int)index;
-    
+
     while(numBounced < maxNumBounces){
 
         glm::vec3 hitPoint = (ray.dir * hi.hitDistance) + ray.origin;
@@ -102,7 +100,7 @@ __device__ glm::vec3 RayHittableCollision(Raytracer::Ray ray, Raytracer::Hittabl
         }
 
         throughput *= (hi.mat.albedo);
-        
+
         numBounced++;
     }
 
@@ -128,7 +126,7 @@ GPUMemory initGPUMemory(const std::vector<Raytracer::Hittable> hittables, int wi
     int numPixels = height * width;
     Raytracer::Hittable *localHittable;
     cudaMalloc(&localHittable, sizeof(Raytracer::Hittable) * numHittables);
-    
+
     for (int i = 0; i < numHittables; i++) {
         Raytracer::Hittable* dest = localHittable + i;
         const Raytracer::Hittable* src = &hittables[i];
@@ -208,7 +206,7 @@ std::vector<glm::vec3> Camera::Render(const std::vector<Raytracer::Hittable> hit
     camInfo.height = height;
     camInfo.fov = 60.0f;
     camInfo.projectionType = PERSPECTIVE;
-    
+
     std::vector<float> progressData(samples);
 
     timer.addMarker("Render Pass");
@@ -224,10 +222,10 @@ std::vector<glm::vec3> Camera::Render(const std::vector<Raytracer::Hittable> hit
         if(flags & Flags::Progress){
             cudaLaunchHostFunc(stream, ProgressCallBack, &progressData[i]);
         }
-        
+
         timer.addMarker("Render Pass");
     }
-    
+
 
 
     int threads = 256;

@@ -1,7 +1,7 @@
 #include "../headers/Scenes/SceneLoader.hpp"
 #include "../headers/Scenes/BVHTestScene.hpp"
 #include "../headers/Scenes/BunnyMirrorScene.hpp"
-
+#include "../headers/Scenes/BallMoveScene.hpp"
 
 #include "../headers/Hittables/Hittable.cuh"
 
@@ -15,7 +15,20 @@ Scenes::SceneInfo Scenes::LoadScene(SceneList scene){
         case BUNNYMIRROR:
             return LoadBunnyMirrorScene();
             break;
+        case BALLMOVE:
+            return LoadBallMoveScene();
+            break;
     }
+}
 
-    
+void Scenes::advanceSceneFrame(Scenes::SceneList scene, SceneInfo sceneInfo, float dt){
+    switch (scene) {
+        case BVHTEST:
+            break;
+        case BUNNYMIRROR:
+            break;
+        case BALLMOVE:
+            advanceBallScene(sceneInfo, dt);
+            break;
+    }
 }
