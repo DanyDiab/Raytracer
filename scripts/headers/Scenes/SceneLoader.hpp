@@ -1,7 +1,6 @@
 #pragma once
 
-#include "../Hittables/Hittable.cuh"
-#include "../Camera/Camera.hpp"
+#include "./SceneInfo.hpp"
 
 #include <vector>
 
@@ -11,13 +10,8 @@ namespace Scenes{
     enum SceneList{
         BVHTEST,
         BUNNYMIRROR,
-        BALLMOVE
-    };
-
-    struct SceneInfo{
-        Camera camera;
-        std::vector<Raytracer::Hittable> shapeList;
-        ViewportInfo viewport;
+        BALLMOVE,
+        BUNNYROTATE
     };
 
     SceneInfo LoadScene(SceneList scene);

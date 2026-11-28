@@ -13,19 +13,19 @@
 #include <vector>
 #include <format>
 
-constexpr int numFrames = 120;
+constexpr int numFrames = 1;
 
 const std::string frameDir = "./Frames/";
 
 void renderFrames(int argc, char** argv){
     int renderingFlags = Flags::ProcessFlags(argc, argv);
 
-    Scenes::SceneList sceneToLoad = Scenes::SceneList::BALLMOVE;
+    Scenes::SceneList sceneToLoad = Scenes::SceneList::BUNNYROTATE;
     Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
 
     for(int i = 0; i < numFrames; i++){
 
-        std::vector<glm::vec3> colors = sceneInfo.camera.Render(sceneInfo.shapeList, renderingFlags);
+        std::vector<glm::vec3> colors = sceneInfo.camera.Render(sceneInfo, renderingFlags);
 
         std::string frameFileName = std::format("{}{:03}.ppm", frameDir, i);
         FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName);

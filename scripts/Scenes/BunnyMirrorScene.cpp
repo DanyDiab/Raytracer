@@ -14,7 +14,25 @@ Scenes::SceneInfo LoadBunnyMirrorScene(){
         .height = 540
     };
 
-    Camera cam(vi, glm::vec3(0.0f, 60.0f, 160.0f), glm::quat(glm::vec3(glm::radians(-8.0f), glm::radians(90.0f), 0.0f)));
+
+    CamInfo camInfo;
+
+    camInfo.projection = {
+        .projType = PERSPECTIVE,
+        .fov = 60
+    };
+
+    camInfo.quality = {
+        .SamplesPerPixel = 100,
+        .maxNumBounces = 25
+    };
+
+    Camera cam(
+        vi,
+        camInfo,
+        glm::vec3(0.0f, 60.0f, 160.0f),
+        glm::quat(glm::vec3(glm::radians(-8.0f), glm::radians(90.0f), 0.0f))
+    );
 
 
     Raytracer::Sphere ground = Raytracer::Sphere{
@@ -111,9 +129,9 @@ Scenes::SceneInfo LoadBunnyMirrorScene(){
 
 
     Scenes::SceneInfo SI{
-        .camera = cam,
         .shapeList = shapeList,
-        .viewport = vi
+        .viewport = vi,
+        .camera = cam,
     };
 
     return SI;

@@ -24,9 +24,12 @@ set(HEADERS_DIR "${SCRIPTSDIR}/headers")
 add_executable(Raytracer
     "${SCRIPTSDIR}/Main.cpp"
     "${SCRIPTSDIR}/Scenes/SceneLoader.cpp"
+    "${SCRIPTSDIR}/headers/Scenes/SceneInfo.hpp"
     "${SCRIPTSDIR}/Scenes/BVHTestScene.cpp"
     "${SCRIPTSDIR}/Scenes/BunnyMirrorScene.cpp"
     "${SCRIPTSDIR}/Scenes/BallMoveScene.cpp"
+    "${SCRIPTSDIR}/Scenes/CornellBox.cpp"
+    "${SCRIPTSDIR}/Scenes/BunnyRotateScene.cpp"
 
     "${CAMERA_RAYS_DIR}/Camera.cu"
     "${CAMERA_RAYS_DIR}/Ray.cu"

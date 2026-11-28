@@ -1,7 +1,6 @@
 #include <cuda_device_runtime_api.h>
 #include <cuda_runtime.h>
 
-#include "../headers/Camera/Camera.hpp"
 #include "../headers/Util/GPUMemory.hpp"
 #include "../headers/RayHits/HitRecord.hpp"
 #include "../headers/Hittables/Hittable.cuh"
@@ -13,9 +12,10 @@
 #include "../headers/Camera/RenderFlags.hpp"
 #include "../headers/Util/GPUTimer.cuh"
 #include "../headers/Util/ProgressBar.cuh"
+#include "../headers/Scenes/SceneInfo.hpp"
+#include "../headers/Camera/Camera.hpp"
 
-
-#include <cuda_runtime_api.h>
+#include <cuda_runtime.h>
 #include <driver_types.h>
 #include <glm/common.hpp>
 #include <glm/ext/quaternion_common.hpp>
@@ -30,30 +30,37 @@
 #include <device_launch_parameters.h>
 #include <cuda/std/cmath>
 
-constexpr int maxNumBounces = 15;
-constexpr int samples = 1000;
-
-Camera::Camera(ViewportInfo vi) {
+Camera::Camera(ViewportInfo vi, CamInfo camInfo) {
     transform = {
         .position = glm::vec3(0,0,0),
         .rotation = glm::quat(1,0,0,0),
         .scale = glm::vec3(1,1,1)
     };
 
-    viewportInfo = vi;
+    this->viewportInfo = vi;
+    this->camInfo = camInfo;
 }
 
-Camera::Camera(ViewportInfo vi, glm::vec3 pos, glm::quat rot){
+Camera::Camera(ViewportInfo vi, CamInfo camInfo, glm::vec3 pos, glm::quat rot){
     transform = {
         .position = pos,
         .rotation = rot,
         .scale = glm::vec3(1,1,1)
     };
 
-    viewportInfo = vi;
+    this->viewportInfo = vi;
+    this->camInfo = camInfo;
 }
 
-__device__ glm::vec3 RayHittableCollision(Raytracer::Ray ray, Raytracer::Hittable* hittables, int numHittables, curandState_t* state, glm::vec3 skyColor, int index, int renderingFlags){
+__device__ glm::vec3 RayHittableCollision(
+        Raytracer::Ray ray,
+        Raytracer::Hittable* hittables,
+        int numHittables,
+        curandState_t* state,
+        glm::vec3 skyColor,
+        int index,
+        int renderingFlags,
+        CamInfo& camInfo){
     // invalid index
 
     Raytracer::HitRecord hi = ray.RayIntersectShapes(hittables, numHittables);
@@ -70,10 +77,10 @@ __device__ glm::vec3 RayHittableCollision(Raytracer::Ray ray, Raytracer::Hittabl
 
     unsigned int seed = (unsigned int)index;
 
-    while(numBounced < maxNumBounces){
+    const int maxBounces = camInfo.quality.maxNumBounces;
+    while(numBounced < maxBounces){
 
         glm::vec3 hitPoint = (ray.dir * hi.hitDistance) + ray.origin;
-
 
         glm::vec4 scatterDirWithFlag = ray.determineScatterDirection(hi, state);
         glm::vec3 rawScatterDir = scatterDirWithFlag;
@@ -113,12 +120,11 @@ __global__ void RenderPass(int numRays, Raytracer::Hittable* hittables, int numH
     if(index < numRays){
         curandState_t prngState = prngStates[index];
         Raytracer::Ray ray = Raytracer::generateRayWithDeviation(camInfo,currTime,index, &prngState);
-        glm::vec3 color = RayHittableCollision(ray, hittables, numHittables, &prngState, skyColor, index, renderingFlags);
+        glm::vec3 color = RayHittableCollision(ray, hittables, numHittables, &prngState, skyColor, index, renderingFlags, camInfo.camInfo);
         colors[index] += color;
 
 		prngStates[index] = prngState;
     }
-
 }
 
 GPUMemory initGPUMemory(const std::vector<Raytracer::Hittable> hittables, int width, int height){
@@ -170,19 +176,15 @@ void launchRenderPass(GPUMemory memory, int numHittables, int numRays, CameraRay
     RenderPass<<<blocks, threads, 0, stream>>>(numRays, memory.hittable, numHittables, memory.colors, camInfo, currTime, memory.prngStates, skyColor, renderingFlags);
 }
 
-
-
-
-
-std::vector<glm::vec3> Camera::Render(const std::vector<Raytracer::Hittable> hittables, int flags){
+std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
     bool timerEnabled = flags & Flags::RenderFlags::Performance;
 
     cudaStream_t stream;
 
     cudaStreamCreate(&stream);
     Time::GPUTimer timer(timerEnabled, stream);
-    glm::vec3 skyColor = glm::vec3(155 / 255.0,203 / 255.0,242 / 255.0);
-    // glm::vec3 skyColor = glm::vec3(0);
+    // glm::vec3 skyColor = glm::vec3(155 / 255.0,203 / 255.0,242 / 255.0);
+    glm::vec3 skyColor = glm::vec3(0);
 
     int width = viewportInfo.width;
     int height = viewportInfo.height;
@@ -192,7 +194,7 @@ std::vector<glm::vec3> Camera::Render(const std::vector<Raytracer::Hittable> hit
     float bot = transform.position.y - (height / 2.0f);
 
     timer.addMarker("INIT GPU MEMORY");
-    GPUMemory GPUmemory = initGPUMemory(hittables, width, height);
+    GPUMemory GPUmemory = initGPUMemory(sceneInfo.shapeList, width, height);
     timer.addMarker("INIT GPU MEMORY");
     CameraRayGenerationInfo camInfo;
 
@@ -204,8 +206,11 @@ std::vector<glm::vec3> Camera::Render(const std::vector<Raytracer::Hittable> hit
     camInfo.up = transform.up();
     camInfo.width = width;
     camInfo.height = height;
-    camInfo.fov = 60.0f;
-    camInfo.projectionType = PERSPECTIVE;
+
+
+    camInfo.camInfo = sceneInfo.camera.camInfo;
+
+    int samples = sceneInfo.camera.camInfo.quality.SamplesPerPixel;
 
     std::vector<float> progressData(samples);
 
@@ -217,7 +222,7 @@ std::vector<glm::vec3> Camera::Render(const std::vector<Raytracer::Hittable> hit
         auto epoch = now.time_since_epoch();
         double currTime = std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
 
-        launchRenderPass(GPUmemory, hittables.size(), numRays, camInfo, currTime, skyColor, flags, stream);
+        launchRenderPass(GPUmemory, sceneInfo.shapeList.size(), numRays, camInfo, currTime, skyColor, flags, stream);
 
         if(flags & Flags::Progress){
             cudaLaunchHostFunc(stream, ProgressCallBack, &progressData[i]);

@@ -16,7 +16,25 @@ Scenes::SceneInfo LoadBallMoveScene(){
         .height = 540
     };
 
-    Camera cam(vi, glm::vec3(0.0f, 0.0f, -140.0f), glm::quat(glm::vec3(glm::radians(0.0f), glm::radians(0.0f), 0.0f)));
+
+    CamInfo camInfo;
+
+    camInfo.projection = {
+        .projType = PERSPECTIVE,
+        .fov = 60
+    };
+
+    camInfo.quality = {
+        .SamplesPerPixel = 100,
+        .maxNumBounces = 25
+    };
+
+    Camera cam(
+        vi,
+        camInfo,
+        glm::vec3(0.0f, 0.0f, -140.0f),
+        glm::quat(glm::vec3(glm::radians(0.0f), glm::radians(0.0f), 0.0f))
+    );
 
     std::vector<Raytracer::Hittable> shapeList;
 
@@ -88,9 +106,9 @@ Scenes::SceneInfo LoadBallMoveScene(){
     shapeList.push_back(sunHit);
 
     Scenes::SceneInfo SI{
-        .camera = cam,
         .shapeList = shapeList,
-        .viewport = vi
+        .viewport = vi,
+        .camera = cam,
     };
 
     return SI;

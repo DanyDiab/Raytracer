@@ -2,6 +2,7 @@
 #include "../headers/Scenes/BVHTestScene.hpp"
 #include "../headers/Scenes/BunnyMirrorScene.hpp"
 #include "../headers/Scenes/BallMoveScene.hpp"
+#include "../headers/Scenes/BunnyRotateScene.hpp"
 
 #include "../headers/Hittables/Hittable.cuh"
 
@@ -17,6 +18,9 @@ Scenes::SceneInfo Scenes::LoadScene(SceneList scene){
             break;
         case BALLMOVE:
             return LoadBallMoveScene();
+            break;
+        case BUNNYROTATE:
+            return LoadBunnyRotateScene();
             break;
     }
 }

@@ -45,7 +45,7 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
 
     Raytracer::Ray ray;
 
-    switch(camInfo.projectionType){
+    switch(camInfo.camInfo.projection.projType){
         case ORTHOGRAPHIC:{
             glm::vec3 pixelPos = camInfo.camPos + (camInfo.up * (rasterY + camInfo.botOffset + deviation.y)) + (camInfo.right * (rasterX + camInfo.leftOffset +  deviation.x));
 
@@ -68,12 +68,13 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
 
             float aspectRatio = static_cast<float>(camInfo.width) / camInfo.height;
 
-            float fovRadians = glm::radians(camInfo.fov);
+            float fovRadians = glm::radians(camInfo.camInfo.projection.fov);
             float fovScaler = tan(fovRadians * .5f);
 
 
             float pixelX = screenSpaceX * aspectRatio * fovScaler;
             float pixelY = screenSpaceY * fovScaler;
+
             glm::vec3 notNormal = glm::vec3(camInfo.forward + (camInfo.right * pixelX) + (camInfo.up * pixelY));
             glm::vec3 camPlanePos = glm::normalize(notNormal);
 
