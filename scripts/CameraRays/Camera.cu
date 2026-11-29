@@ -69,6 +69,10 @@ __device__ glm::vec3 RayHittableCollision(
         return skyColor;
     }
 
+    if(renderingFlags & Flags::RenderFlags::DebugNormals){
+        return hi.normal * 0.5f + 0.5f;
+    }
+
     int numBounced = 1;
 
     glm::vec3 throughput = hi.mat.albedo;

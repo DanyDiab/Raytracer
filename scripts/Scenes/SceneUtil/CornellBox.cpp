@@ -1,10 +1,12 @@
-#include "../headers/Hittables/Hittable.cuh"
-#include "../headers/Hittables/Triangle.cuh"
-#include "../headers/Hittables/Material.hpp"
-#include "../headers/Scenes/CornellBox.hpp"
+#include "../../headers/Hittables/Hittable.cuh"
+#include "../../headers/Hittables/Triangle.cuh"
+#include "../../headers/Hittables/Material.hpp"
+#include "../../headers/Scenes/SceneUtil.hpp"
 
 #include <glm/vec3.hpp>
 #include <vector>
+
+namespace SceneUtil{
 
 std::vector<Raytracer::Hittable> createCornellBox(float width, float zOffset){
 
@@ -33,23 +35,26 @@ std::vector<Raytracer::Hittable> createCornellBox(float width, float zOffset){
     Raytracer::Material white{
         .albedo = glm::vec3(0.9f, 0.85f, 0.75f),
     };
+//rgb(215, 197, 131)
 
+glm::vec3 lightColor = glm::vec3(215.0f / 255.0f, 197.0f/ 255.0f, 131.0f/255.0f);
+float lightMult = 2.0f;
     Raytracer::Material light{
-        .albedo = glm::vec3(1.0f),
-        .emittedColor = glm::vec3(0.8f),
+        .albedo = lightColor,
+        .emittedColor = lightColor * lightMult,
     };
 
     // left wall (red)
     Raytracer::Hittable leftT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lbn, .p2 = lbf, .p3 = ltn });
     Raytracer::Hittable leftT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lbf, .p2 = ltf, .p3 = ltn });
-    leftT1.mat = red;
-    leftT2.mat = red;
+    leftT1.mat = green;
+    leftT2.mat = green;
 
     // right wall (green)
     Raytracer::Hittable rightT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = rbf, .p2 = rbn, .p3 = rtf });
     Raytracer::Hittable rightT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = rbn, .p2 = rtn, .p3 = rtf });
-    rightT1.mat = green;
-    rightT2.mat = green;
+    rightT1.mat = red;
+    rightT2.mat = red;
 
     // floor
     Raytracer::Hittable floorT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lbn, .p2 = rbn, .p3 = lbf });
@@ -69,7 +74,7 @@ std::vector<Raytracer::Hittable> createCornellBox(float width, float zOffset){
     backT1.mat = white;
     backT2.mat = white;
 
-    float lightHalf = width / 10.0f;
+    float lightHalf = width / 5.0f;
     float lightZCenter = zOffset - width / 2.0f;
     float lightY = half - 0.001f;
 
@@ -98,4 +103,5 @@ std::vector<Raytracer::Hittable> createCornellBox(float width, float zOffset){
     shapes.push_back(backT2);
 
     return shapes;
+}
 }

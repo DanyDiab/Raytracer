@@ -11,7 +11,9 @@ namespace Scenes{
         BVHTEST,
         BUNNYMIRROR,
         BALLMOVE,
-        BUNNYROTATE
+        BUNNYROTATE,
+        CORNELLBOXTEST,
+        MODELCORNELLBOX
     };
 
     SceneInfo LoadScene(SceneList scene);

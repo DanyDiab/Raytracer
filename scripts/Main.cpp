@@ -20,7 +20,7 @@ const std::string frameDir = "./Frames/";
 void renderFrames(int argc, char** argv){
     int renderingFlags = Flags::ProcessFlags(argc, argv);
 
-    Scenes::SceneList sceneToLoad = Scenes::SceneList::BUNNYROTATE;
+    Scenes::SceneList sceneToLoad = Scenes::SceneList::MODELCORNELLBOX;
     Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
 
     for(int i = 0; i < numFrames; i++){

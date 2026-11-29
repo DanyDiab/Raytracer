@@ -3,6 +3,8 @@
 #include "../headers/Scenes/BunnyMirrorScene.hpp"
 #include "../headers/Scenes/BallMoveScene.hpp"
 #include "../headers/Scenes/BunnyRotateScene.hpp"
+#include "../headers/Scenes/CornellBoxTestScene.hpp"
+#include "../headers/Scenes/ModelCornellBoxScene.hpp"
 
 #include "../headers/Hittables/Hittable.cuh"
 
@@ -21,6 +23,12 @@ Scenes::SceneInfo Scenes::LoadScene(SceneList scene){
             break;
         case BUNNYROTATE:
             return LoadBunnyRotateScene();
+            break;
+        case CORNELLBOXTEST:
+            return LoadCornellBoxTestScene();
+            break;
+        case MODELCORNELLBOX:
+            return LoadModelCornellBoxScene();
             break;
     }
 }
