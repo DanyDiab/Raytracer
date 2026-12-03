@@ -3,6 +3,7 @@
 #include <glm/exponential.hpp>
 #include <glm/ext/quaternion_geometric.hpp>
 #include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
 
 #include "../headers/RayHits/Ray.cuh"
 #include "../headers/Hittables/Hittable.cuh"
@@ -27,7 +28,7 @@ __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hi
         // found better hit
         if((closestRecord.hitDistance == -1.0f) || rayHR.hitDistance < closestRecord.hitDistance){
             hit = true;
-            
+
             closestShape = shape;
             closestRecord.hitDistance = rayHR.hitDistance;
             closestRecord.mat = shape.mat;
@@ -50,7 +51,7 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
 
     Raytracer::Ray ray;
 
-    switch(camInfo.projectionType){
+    switch(camInfo.camInfo.projection.projType){
         case ORTHOGRAPHIC:{
             glm::vec3 pixelPos = camInfo.camPos + (camInfo.up * (rasterY + camInfo.botOffset + deviation.y)) + (camInfo.right * (rasterX + camInfo.leftOffset +  deviation.x));
 
@@ -66,21 +67,22 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
             // add .5 to be in the middle of the pixel
             float NDCx = (static_cast<float>(rasterX) + .5f) / camInfo.width;
             float NDCy = (static_cast<float>(rasterY) + .5f) / camInfo.height;
-            
+
             float screenSpaceX = (NDCx * 2) - 1;
             // flip Y to match screen space
             float screenSpaceY = 1 - (NDCy * 2);
-            
+
             float aspectRatio = static_cast<float>(camInfo.width) / camInfo.height;
-            
-            float fovRadians = glm::radians(camInfo.fov);
+
+            float fovRadians = glm::radians(camInfo.camInfo.projection.fov);
             float fovScaler = tan(fovRadians * .5f);
 
 
             float pixelX = screenSpaceX * aspectRatio * fovScaler;
             float pixelY = screenSpaceY * fovScaler;
 
-            glm::vec3 camPlanePos = glm::normalize(glm::vec3(camInfo.forward + (camInfo.right * pixelX) + (camInfo.up * pixelY)));
+            glm::vec3 notNormal = glm::vec3(camInfo.forward + (camInfo.right * pixelX) + (camInfo.up * pixelY));
+            glm::vec3 camPlanePos = glm::normalize(notNormal);
 
             glm::vec3 origin = camInfo.camPos;
             glm::vec3 dir = camPlanePos;
@@ -120,8 +122,8 @@ inline __device__ glm::vec3 metallicScatterDir(glm::vec3 incidentAngle, glm::vec
 }
 
 inline __device__ float shlickReflectance(float IOR, float cos){
-    
-     
+
+
     float clampedCos = glm::clamp(cos, 0.0f, 1.0f);
     float r0 = (1 - IOR) / (1 + IOR);
 
@@ -133,7 +135,7 @@ inline __device__ float shlickReflectance(float IOR, float cos){
 // IOR = index of refraction
 // flag indicaets if refraction was allowed or not
 inline __device__ glm::vec3 dielctricScatterDir(float IOR, glm::vec3 incidentAngle, glm::vec3 normal, curandState_t* state){
-        
+
     float rawCos = glm::dot(incidentAngle, normal);
 
     glm::vec3 correctedNormal = normal;
@@ -153,7 +155,7 @@ inline __device__ glm::vec3 dielctricScatterDir(float IOR, glm::vec3 incidentAng
     }
 
     float angleOfIncidence = glm::min(glm::dot(-incidentAngle, correctedNormal), 1.0f);
-    
+
     glm::vec3 perp = etaDiff * (incidentAngle + angleOfIncidence * correctedNormal);
 
     // check total internal reflection
@@ -192,7 +194,3 @@ __device__ glm::vec3 Raytracer::Ray::determineScatterDirection(Raytracer::HitRec
         return diffuseScatterDir(record.normal, state);
     }
 }
-
-
-
-

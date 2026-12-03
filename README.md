@@ -1,5 +1,33 @@
-# Raytracer
-My Raytracer built in C++ in Vulkan, CUDA, and GLFW.
+# What Is This?
 
-## Vulkan Test Compilation
-g++ -std=c++20 -Wall -Wextra ./scripts/vulkanTest.cpp -o main -lvulkan
+This is a path tracing engine built in C++ with CUDA, it has support for the following:
+- Path tracing on the **GPU** with **CUDA**
+- *Spheres* and *Triangles*, with a per-object material (albedo, emission, metallic with roughness, and transmission with index of refraction)
+- Perspective **and** Orthographic (yes!, wow! OrthoGraphic!!!) cameras with adjustable FOVs
+- Obj Reader
+- Some Command Line Flags: `-dn` debug normals, `-pro` progress output, `-perf` performance metrics
+
+This is my passion project that is currently in development (when I have time)
+
+I have some long terms goals for this project (If you interested in learning about what those are please reach out :) (I wont bite) )
+
+## In Progress | Whats next
+- Vulkan Capabilities
+- BVH
+- Scene Tools
+- MTL file support for per tri materials
+- Optimzatizations are NEEDED with a goal of realtime
+- Anti-Aliasing HOLY SHIT WE NEED IT XD
+- Denoising
+
+## Examples
+
+These are some renders from my project, I plan on adding more here later when things are more fleshed out:
+
+Glass ball:
+
+![Glass ball](outputs/GlassBall.gif)
+
+Cornell box:
+
+![Cornell box](outputs/CornellBox.jpg)

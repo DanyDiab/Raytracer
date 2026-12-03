@@ -17,16 +17,16 @@ namespace BVH{
 
     class AABB{
         public:
+            Bounds bounds;
             __host__ __device__ AABB() = default;
             __host__ __device__ ~AABB() = default;
 
             AABB(const std::vector<Raytracer::Hittable> hittables);
-            Bounds bounds;
             __device__ const float RayCollide(const Raytracer::Ray ray);
             glm::vec3 getLongestAxis();
         private:
-            void CreateSlabs();
-            
+            void CreateSlabs(BVH::Bounds& bounds);
+
             Slab xSlab;
             Slab ySlab;
             Slab zSlab;

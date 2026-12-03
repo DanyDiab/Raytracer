@@ -4,13 +4,35 @@
 
 #include "headers/Scenes/SceneLoader.hpp"
 
+#include <filesystem>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 #include <iostream>
 #include <memory>
 #include <vector>
+#include <format>
 
+constexpr int numFrames = 1;
+
+const std::string frameDir = "./Frames/";
+
+void renderFrames(int argc, char** argv){
+    int renderingFlags = Flags::ProcessFlags(argc, argv);
+
+    Scenes::SceneList sceneToLoad = Scenes::SceneList::MODELCORNELLBOX;
+    Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
+
+    for(int i = 0; i < numFrames; i++){
+
+        std::vector<glm::vec3> colors = sceneInfo.camera.Render(sceneInfo, renderingFlags);
+
+        std::string frameFileName = std::format("{}{:03}.ppm", frameDir, i);
+        FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName);
+
+        Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f/60);
+    }
+}
 
 
 int main(int argc, char** argv){
@@ -19,22 +41,11 @@ int main(int argc, char** argv){
         std::cerr << "Something went wrong while making the window\n";
     }
 
-    Scenes::SceneList sceneToLoad = Scenes::SceneList::BVHTEST;
+    std::filesystem::create_directory(frameDir);
 
-    Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
-
-    int renderingFlags = Flags::ProcessFlags(argc, argv);
-
-    std::vector<glm::vec3> colors = sceneInfo.camera.Render(sceneInfo.shapeList, renderingFlags);
-
-    FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, "./img.ppm");
-
-    while(window.updateWindow()){
-        break;
-    }
+    renderFrames(argc, argv);
 
     window.destroyWindow();
+
+    return 0;
 }
-
-
-

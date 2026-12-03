@@ -29,7 +29,7 @@ BVH::Bounds getBounds(Raytracer::Sphere sphere){
 
 BVH::Bounds getBounds(Raytracer::Triangle triangle){
     BVH::Bounds bounds;
-    
+
     glm::vec3 p1 = triangle.p1;
     glm::vec3 p2 = triangle.p2;
     glm::vec3 p3 = triangle.p3;
@@ -39,7 +39,7 @@ BVH::Bounds getBounds(Raytracer::Triangle triangle){
     float minY = std::min(p1.y, std::min(p2.y, p3.y));
     float minZ = std::min(p1.z, std::min(p2.z, p3.z));
 
-    
+
     float maxX = std::max(p1.x, std::max(p2.x, p3.x));
     float maxY = std::max(p1.y, std::max(p2.y, p3.y));
     float maxZ = std::max(p1.z, std::max(p2.z, p3.z));
@@ -64,9 +64,9 @@ void updateEntireBounds(BVH::Bounds* entireBounds, BVH::Bounds* newBoundToInclud
 }
 
 // call after create bounds
-void BVH::AABB::CreateSlabs(){
-    glm::vec3 minAnchor = bounds.min;
-    glm::vec3 maxAnchor = bounds.max; 
+void BVH::AABB::CreateSlabs(BVH::Bounds& b){
+    glm::vec3 minAnchor = b.min;
+    glm::vec3 maxAnchor = b.max;
 
     glm::vec3 xNorm = glm::vec3(1.0f,0.0f,0.0f);
     glm::vec3 yNorm = glm::vec3(0.0f,1.0f,0.0f);
@@ -143,11 +143,12 @@ BVH::AABB::AABB(std::vector<Raytracer::Hittable> shapes){
                 std::cerr << "ERROR: HOW DID WE GET HERE? UNKNOWN SHAPE TYPE IN AABB CONSTRUCTION";
             }
         }
+        CreateSlabs(shapeBounds);
         updateEntireBounds(&bounds, &shapeBounds);
     }
 
     this->bounds = bounds;
-    
+
 }
 
 // make x = y and y = x
@@ -168,20 +169,22 @@ __device__ const float BVH::AABB::RayCollide(const Raytracer::Ray ray){
     float tMaxZ = Raytracer::PlaneRayCollide(zSlab.plane2, ray);
 
     // ensure that the mins are <= the maxs
-    if(tMaxX < tMinX){
-        swapValues(&tMinX, &tMaxX);
-    }
-    if(tMaxY < tMinY){
-        swapValues(&tMinY, &tMaxY);
-    }
-    if(tMaxZ < tMinZ){
-        swapValues(&tMinZ, &tMaxZ);
-    }
-    
+    // if(tMaxX < tMinX){
+        // swapValues(&tMinX, &tMaxX);
+    // }
+    // if(tMaxY < tMinY){
+        // swapValues(&tMinY, &tMaxY);
+    // }
+    // if(tMaxZ < tMinZ){
+        // swapValues(&tMinZ, &tMaxZ);
+    // }
+
     // now check if the intervals overlap
-    float enterPoint = glm::max(glm::max(tMinX, tMinY), tMinZ);
-    float exitPoint = glm::min(glm::min(tMaxX, tMaxY), tMaxZ);
-    
+    float exitPoint = glm::max(glm::max(tMinX, tMinY), tMinZ);
+    float enterPoint = glm::min(glm::min(tMaxX, tMaxY), tMaxZ);
+    // if(exitPoint > 0.0f){
+        // printf("enter: %f exit: %f", enterPoint, exitPoint);
+    // }
     if (enterPoint > exitPoint || exitPoint < 0.0f) {
         return -1.0f;
     }
@@ -209,4 +212,3 @@ glm::vec3 BVH::AABB::getLongestAxis(){
     }
 
 }
-

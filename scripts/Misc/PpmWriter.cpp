@@ -1,5 +1,6 @@
 
 
+#include <algorithm>
 #include <iostream>
 #include <vector>
 #include <glm/ext/vector_float3.hpp>
@@ -16,9 +17,9 @@ void FileOps::writeColorsToPPM(std::vector<glm::vec3> colors, int height, int wi
     for(int i = 0; i < colors.size(); i++){
         glm::vec3 color = colors.at(i);
 
-        float ir = color.r * 255.9999f;
-        float ig = color.g * 255.9999f; 
-        float ib = color.b * 255.9999f;
+        int ir = std::clamp(color.r, 0.0f, 1.0f) * 255.9999f;
+        int ig = std::clamp(color.g, 0.0f, 1.0f) * 255.9999f;
+        int ib = std::clamp(color.b, 0.0f, 1.0f) * 255.9999f;
 
         ppmFile << ir << ' ' << ig << ' ' << ib << '\n';
     }

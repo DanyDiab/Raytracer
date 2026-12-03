@@ -1,8 +1,11 @@
 cmake_minimum_required(VERSION 3.15)
+if(NOT DEFINED CMAKE_CUDA_HOST_COMPILER)
+    set(CMAKE_CUDA_HOST_COMPILER /usr/bin/g++-14)
+endif()
 project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 
 set(CMAKE_CUDA_ARCHITECTURES native)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
@@ -10,6 +13,7 @@ set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 
 
 find_package(glfw3 3.3.10 REQUIRED)
+find_package(CUDAToolkit REQUIRED)
 
 set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
@@ -21,6 +25,17 @@ set(HEADERS_DIR "${SCRIPTSDIR}/headers")
 
 add_executable(Raytracer
     "${SCRIPTSDIR}/Main.cpp"
+    "${SCRIPTSDIR}/Scenes/SceneLoader.cpp"
+    "${SCRIPTSDIR}/headers/Scenes/SceneInfo.hpp"
+    "${HEADERS_DIR}/Scenes/SceneUtil.hpp"
+    "${SCRIPTSDIR}/Scenes/BVHTestScene.cpp"
+    "${SCRIPTSDIR}/Scenes/BunnyMirrorScene.cpp"
+    "${SCRIPTSDIR}/Scenes/BallMoveScene.cpp"
+    "${SCRIPTSDIR}/Scenes/SceneUtil/CornellBox.cpp"
+    "${SCRIPTSDIR}/Scenes/BunnyRotateScene.cpp"
+    "${SCRIPTSDIR}/Scenes/CornellBoxTestScene.cpp"
+    "${SCRIPTSDIR}/Scenes/ModelCornellBoxScene.cpp"
+    "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
 
     "${CAMERA_RAYS_DIR}/Camera.cu"
     "${CAMERA_RAYS_DIR}/Ray.cu"
@@ -34,7 +49,7 @@ add_executable(Raytracer
     "${HITTABLES_DIR}/AABB.cu"
     "${HITTABLES_DIR}/BVH.cu"
 
-    
+
 
     "${MISC_DIR}/PRNG.cu"
     "${MISC_DIR}/Window.cpp"
@@ -47,7 +62,7 @@ add_executable(Raytracer
     "${SCENES_DIR}/SceneLoader.cpp"
     "${SCENES_DIR}/BVHTestScene.cpp"
 )
-set_target_properties(Raytracer PROPERTIES 
+set_target_properties(Raytracer PROPERTIES
     CUDA_SEPARATE_COMPILATION ON
     CUDA_RESOLVE_DEVICE_SYMBOLS ON
     LINKER_LANGUAGE CUDA
@@ -61,10 +76,9 @@ target_include_directories(Raytracer PRIVATE
     "${HEADERS_DIR}/Util"
 )
 
-target_compile_options(Raytracer PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true>)
+target_compile_options(Raytracer PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>)
+target_compile_options(Raytracer PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>)
 
-target_link_libraries(Raytracer PRIVATE glfw)
-target_link_libraries(Raytracer PRIVATE cuda cudart)
+target_link_libraries(Raytracer PRIVATE glfw CUDA::cudart)
 
 target_compile_options(Raytracer PRIVATE -g)
-

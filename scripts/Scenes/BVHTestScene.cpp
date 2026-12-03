@@ -2,6 +2,7 @@
 #include "../headers/Camera/Camera.hpp"
 #include "../headers/Hittables/Mesh.hpp"
 #include "../headers/Util/ObjReader.hpp"
+#include "CamInfo.hpp"
 #include <vector>
 
 
@@ -14,10 +15,28 @@ Scenes::SceneInfo LoadBVHTestScene(){
         .height = 540
     };
 
-    Camera cam(vi, glm::vec3(0.0f, 60.0f, 160.0f), glm::quat(glm::vec3(glm::radians(-8.0f), glm::radians(90.0f), 0.0f)));
+    CamInfo camInfo;
+
+    camInfo.projection = {
+        .projType = PERSPECTIVE,
+        .fov = 60
+    };
+
+    camInfo.quality = {
+        .SamplesPerPixel = 100,
+        .maxNumBounces = 25
+    };
+
+
+    Camera cam(
+        vi,
+        camInfo,
+        glm::vec3(0.0f, 60.0f, 160.0f),
+        glm::quat(glm::vec3(glm::radians(-8.0f), glm::radians(90.0f), 0.0f))
+    );
 
     std::vector<Raytracer::Hittable> shapeList;
-    
+
 
     Raytracer::Sphere sphere = Raytracer::Sphere{
         .radius = 50.0f,
@@ -26,7 +45,7 @@ Scenes::SceneInfo LoadBVHTestScene(){
 // 27, 22, 33
     Raytracer::Hittable sphereHit = Raytracer::Hittable(sphere);
     sphereHit.mat = {
-        .albedo = glm::vec3(27.0f / 255.0f, 22.0 / 255.0f, 33 / 255.0f), 
+        .albedo = glm::vec3(27.0f / 255.0f, 22.0 / 255.0f, 33 / 255.0f),
         .metallic = 0.0f,
     };
 
@@ -41,13 +60,11 @@ Scenes::SceneInfo LoadBVHTestScene(){
 // 27, 22, 33
     Raytracer::Hittable mirror1Hit = Raytracer::Hittable(mirror1);
     mirror1Hit.mat = {
-        .albedo = glm::vec3(.8f,.8f,.8f), 
+        .albedo = glm::vec3(.8f,.8f,.8f),
         .metallic = 1.0f
     };
 
     shapeList.push_back(mirror1Hit);
-
-    
 
     Raytracer::Triangle mirror2 = Raytracer::Triangle{
         .p1 = glm::vec3(150.0f, 20.0f, 300.0f),
@@ -57,14 +74,14 @@ Scenes::SceneInfo LoadBVHTestScene(){
 // 27, 22, 33
     Raytracer::Hittable mirror2Hit = Raytracer::Hittable(mirror2);
     mirror2Hit.mat = {
-        .albedo = glm::vec3(.8f,.8f,.8f), 
+        .albedo = glm::vec3(.8f,.8f,.8f),
         .metallic = 1.0f
     };
     shapeList.push_back(mirror2Hit);
 
 
     Raytracer::Sphere sun = Raytracer::Sphere{
-        .radius = 5000.0f, 
+        .radius = 5000.0f,
         .position = glm::vec3(0.0f, 10000.0f, 0.0f),
     };
 
@@ -79,9 +96,9 @@ Scenes::SceneInfo LoadBVHTestScene(){
 
 
     Scenes::SceneInfo SI{
-        .camera = cam,
         .shapeList = shapeList,
-        .viewport = vi
+        .viewport = vi,
+        .camera = cam
     };
 
     return SI;

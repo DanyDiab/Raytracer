@@ -22,7 +22,7 @@ glm::vec3 getShapeCenter(const Raytracer::Hittable& shape){
             break;
         }
     }
-    
+
     return center;
 }
 
@@ -43,9 +43,9 @@ std::vector<Raytracer::Hittable> sortShapes(std::vector<Raytracer::Hittable>& sh
 // this needs to be moved to parallel GPU construction
 void BVH::BVH::constructBVHRecur(int nodeIndex, std::vector<Raytracer::Hittable>& shapes){
 
-    
+
     AABB aabb = AABB(shapes);
-    
+
     nodes[nodeIndex].aabb = aabb;
 
     if(shapes.size() <= 1){
@@ -55,7 +55,7 @@ void BVH::BVH::constructBVHRecur(int nodeIndex, std::vector<Raytracer::Hittable>
     }
 
     glm::vec3 axisToSplit = aabb.getLongestAxis();
-    
+
     sortShapes(shapes, axisToSplit);
 
     std::size_t half = glm::floor(shapes.size() / 2.0f);
@@ -67,7 +67,7 @@ void BVH::BVH::constructBVHRecur(int nodeIndex, std::vector<Raytracer::Hittable>
 
     int leftChildIndex = static_cast<int>(nodes.size());
     int rightChildIndex = leftChildIndex + 1;
-    
+
     nodes.resize(nodes.size() + 2);
     nodes[nodeIndex].childStart = leftChildIndex;
 
@@ -96,11 +96,12 @@ __device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNo
 
     while(stackPtr > 0){
         BVHNode root = nodes[stack[--stackPtr]];
-        
+
         float boxDistance = root.aabb.RayCollide(ray);
+
         if(boxDistance < 0.0f || boxDistance > closestRecord.hitDistance){
             continue;
-        } 
+        }
         // trace this shape
         if(root.childStart < 0){
             Raytracer::Hittable shapeHit = root.shape;
@@ -130,4 +131,3 @@ __device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNo
 
     return closestRecord;
 }
-

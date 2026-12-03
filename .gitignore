@@ -1,2 +1,6 @@
-models/
-Build/
+[Mm]odels/
+[Bb]uild/
+[Bb]uild-debug/
+img.*
+[Ff]rames/
+*.mp4

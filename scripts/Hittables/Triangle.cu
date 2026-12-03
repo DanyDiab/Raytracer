@@ -14,7 +14,7 @@ inline __device__ glm::vec3 TriangleFaceNormal(const Raytracer::Triangle triangl
     glm::vec3 AC = triangle.p3 - triangle.p1;
 
     glm::vec3 ortho = glm::cross(AB, AC);
- 
+
     return glm::normalize(ortho);
 }
 
@@ -109,6 +109,3 @@ __device__ float TriangleRayCollide(const Raytracer::Triangle triangle, const Ra
 
     return dist;
 }
-
-
-

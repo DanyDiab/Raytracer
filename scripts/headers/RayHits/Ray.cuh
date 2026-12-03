@@ -12,13 +12,13 @@ namespace Raytracer{
         glm::vec3 origin;
         // normalized
         glm::vec3 dir;
-        
+
         Ray() = default;
         inline Ray(glm::vec3 origin, glm::vec3 dir){
             this->origin = origin;
             float mag = glm::length(dir);
             // normalize
-            
+
             if(mag <= 0.0f){
                 this->dir = glm::vec3(0.0f, 0.0f, -1.0f);
                 return;
@@ -32,8 +32,8 @@ namespace Raytracer{
 
     };
     __device__ Raytracer::Ray generateRayWithDeviation(CameraRayGenerationInfo camInfo, double currTime, int index, curandState_t* prngState);
-    
-  
+
+
 
 
 
