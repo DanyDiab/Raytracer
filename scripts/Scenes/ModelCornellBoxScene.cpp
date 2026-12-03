@@ -7,7 +7,9 @@
 #include "../headers/Util/ObjReader.hpp"
 
 #include <algorithm>
+#include <limits>
 #include <vector>
+#include <glm/common.hpp>
 
 
 Scenes::SceneInfo LoadModelCornellBoxScene(){
@@ -26,7 +28,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     };
 
     camInfo.quality = {
-        .SamplesPerPixel = 5,
+        .SamplesPerPixel = 1000,
         .maxNumBounces = 50
     };
 
@@ -42,32 +44,56 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
 
     std::vector<Raytracer::Hittable> shapeList = SceneUtil::createCornellBox(boxWidth, boxZOffset);
 
-    std::vector<Raytracer::Triangle> meshTris = FileOps::ReadInObj("./models/monkey.obj");
+    std::vector<Raytracer::Triangle> meshTris = FileOps::ReadInObj("./models/rat.obj");
+    if (!meshTris.empty()) {
+        Raytracer::Transform meshTrans;
+        meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(90.0f), 0.0f));
 
-    Mesh::Mesh mesh;
-    mesh.triangles = meshTris;
+        // Bound the rotated model so placement and scaling account for its orientation.
+        const float infinity = std::numeric_limits<float>::infinity();
+        glm::vec3 boundsMin(infinity);
+        glm::vec3 boundsMax(-infinity);
 
-    Raytracer::Transform meshTrans;
+        auto includePoint = [&boundsMin, &boundsMax](const glm::vec3& point) {
+            boundsMin = glm::min(boundsMin, point);
+            boundsMax = glm::max(boundsMax, point);
+        };
 
-    meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(20.0f), 0.0f));
-    meshTrans.scale = glm::vec3(1200.0f);
+        for (const Raytracer::Triangle& tri : meshTris) {
+            includePoint(meshTrans.rotation * tri.p1);
+            includePoint(meshTrans.rotation * tri.p2);
+            includePoint(meshTrans.rotation * tri.p3);
+        }
 
-    float lowestY = meshTris.front().p1.y;
-    for(const Raytracer::Triangle& tri : meshTris){
-        lowestY = std::min({lowestY, tri.p1.y, tri.p2.y, tri.p3.y});
+        const glm::vec3 modelExtent = boundsMax - boundsMin;
+        const float largestExtent = std::max({modelExtent.x, modelExtent.y, modelExtent.z});
+
+        if (largestExtent > 0.0f) {
+            // Fit the model to about one tenth of the Cornell box's width.
+            const float targetExtent = boxWidth * 0.5f;
+            meshTrans.scale = glm::vec3(targetExtent / largestExtent);
+
+            const glm::vec3 modelCenter = (boundsMin + boundsMax) * 0.5f;
+            const float floorY = -boxWidth * 0.5f;
+            const float boxCenterZ = boxZOffset - boxWidth * 0.5f;
+
+            meshTrans.position = glm::vec3(
+                -modelCenter.x * meshTrans.scale.x,
+                floorY - boundsMin.y * meshTrans.scale.y,
+                boxCenterZ - modelCenter.z * meshTrans.scale.z
+            );
+
+            Mesh::Mesh mesh;
+            mesh.triangles = meshTris;
+            mesh.transform = meshTrans;
+            mesh.mat = {
+                .albedo = glm::vec3(0.9f, .2f, .2f),
+                .metallic = .3f,
+            };
+
+            Mesh::addMeshToScene(mesh, &shapeList);
+        }
     }
-
-    float floorY = -boxWidth / 2.0f;
-    meshTrans.position = glm::vec3(-200.0f, floorY - lowestY * meshTrans.scale.y, -boxWidth / 2.0f - 450.0f);
-
-    mesh.transform = meshTrans;
-
-    mesh.mat = {
-        .albedo = glm::vec3(0.9f, 0.85f, 0.75f),
-        .metallic = 1.0f,
-    };
-
-    Mesh::addMeshToScene(mesh, &shapeList);
 
     Scenes::SceneInfo SI{
         .shapeList = shapeList,
