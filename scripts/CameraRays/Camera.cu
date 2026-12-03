@@ -61,9 +61,10 @@ __device__ glm::vec3 RayHittableCollision(
     int index,
     int renderingFlags,
     CamInfo& camInfo,
-    BVH::BVHNode* nodes){
+    BVH::BVHNode* nodes,
+    Raytracer::Hittable* primitives){
 
-    Raytracer::HitRecord hi = BVH::trace(ray,nodes);
+    Raytracer::HitRecord hi = BVH::trace(ray,nodes,primitives);
 
 
     if(hi.hitDistance < 0.0f){
@@ -92,7 +93,7 @@ __device__ glm::vec3 RayHittableCollision(
 
         ray.origin = hitPoint + (ray.dir *.001f);
 
-        hi = BVH::trace(ray,nodes);
+        hi = BVH::trace(ray,nodes,primitives);
         if (hi.hitDistance < 0.001f) {
             incomingLight += skyColor * throughput;
             break;
@@ -122,14 +123,15 @@ __global__ void RenderPass(
     curandState_t* prngStates,
     glm::vec3 skyColor,
     int renderingFlags,
-    BVH::BVHNode* nodes
+    BVH::BVHNode* nodes,
+    Raytracer::Hittable* primitives
 ){
     int index = threadIdx.x + (blockDim.x * blockIdx.x);
 
     if(index < numRays){
         curandState_t prngState = prngStates[index];
         Raytracer::Ray ray = Raytracer::generateRayWithDeviation(camInfo,currTime,index, &prngState);
-        glm::vec3 color = RayHittableCollision(ray, &prngState, skyColor, index, renderingFlags, camInfo.camInfo, nodes);
+        glm::vec3 color = RayHittableCollision(ray, &prngState, skyColor, index, renderingFlags, camInfo.camInfo, nodes, primitives);
         colors[index] += color;
 
 		prngStates[index] = prngState;
@@ -163,12 +165,12 @@ GPUMemory initGPUMemory(int width, int height, BVH::BVH bvh){
     BVH::BVHNode* nodes;
 
     cudaMalloc(&nodes, numNodes * sizeof(BVH::BVHNode));
+    cudaMemcpy(nodes, bvh.nodes.data(), numNodes * sizeof(BVH::BVHNode), cudaMemcpyHostToDevice);
 
-    for (int i = 0; i < numNodes; i++) {
-        BVH::BVHNode* dest = nodes + i;
-        const BVH::BVHNode* src = &bvh.nodes[i];
-        cudaMemcpy(dest, src, sizeof(BVH::BVHNode), cudaMemcpyHostToDevice);
-    }
+    int numPrimitives = bvh.primitives.size();
+    Raytracer::Hittable* primitives;
+    cudaMalloc(&primitives, numPrimitives * sizeof(Raytracer::Hittable));
+    cudaMemcpy(primitives, bvh.primitives.data(), numPrimitives * sizeof(Raytracer::Hittable), cudaMemcpyHostToDevice);
 
 
 	PRNG::initRandStates<<<blocks, threads>>>(currTime, prngStates, numPixels);
@@ -177,6 +179,7 @@ GPUMemory initGPUMemory(int width, int height, BVH::BVH bvh){
     memory.colors = colors;
     memory.prngStates = prngStates;
     memory.nodes = nodes;
+    memory.primitives = primitives;
 
     return memory;
 }
@@ -193,7 +196,8 @@ void launchRenderPass(GPUMemory memory, int numRays, CameraRayGenerationInfo cam
         memory.prngStates,
         skyColor,
         renderingFlags,
-        memory.nodes
+        memory.nodes,
+        memory.primitives
     );
 }
 

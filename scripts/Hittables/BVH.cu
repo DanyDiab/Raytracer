@@ -40,17 +40,15 @@ std::vector<Raytracer::Hittable> sortShapes(std::vector<Raytracer::Hittable>& sh
     return shapes;
 }
 
-// this needs to be moved to parallel GPU construction
 void BVH::BVH::constructBVHRecur(int nodeIndex, std::vector<Raytracer::Hittable>& shapes){
-
-
     AABB aabb = AABB(shapes);
 
     nodes[nodeIndex].aabb = aabb;
 
     if(shapes.size() <= 1){
         nodes[nodeIndex].childStart = -1;
-        nodes[nodeIndex].shape = shapes[0];
+        primitives.push_back(shapes[0]);
+        nodes[nodeIndex].shapeIndex = primitives.size() - 1;
         return;
     }
 
@@ -82,7 +80,7 @@ BVH::BVH::BVH(std::vector<Raytracer::Hittable> shapes){
 }
 
 
-__device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNode* nodes){
+__device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNode* nodes, const Raytracer::Hittable* primitives){
 
     int stack[64];
     int stackPtr = 0;
@@ -104,7 +102,7 @@ __device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNo
         }
         // trace this shape
         if(root.childStart < 0){
-            Raytracer::Hittable shapeHit = root.shape;
+            Raytracer::Hittable shapeHit = primitives[root.shapeIndex];
             Raytracer::HitRecord record = shapeHit.rayCollide(ray);
 
             if(record.hitDistance < 0.0f) continue;
