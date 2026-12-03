@@ -58,12 +58,13 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     }
 
     float floorY = -boxWidth / 2.0f;
-    meshTrans.position = glm::vec3(200.0f, floorY - lowestY * meshTrans.scale.y, -boxWidth / 2.0f - 100.0f);
+    meshTrans.position = glm::vec3(-200.0f, floorY - lowestY * meshTrans.scale.y, -boxWidth / 2.0f - 450.0f);
 
     mesh.transform = meshTrans;
 
     mesh.mat = {
         .albedo = glm::vec3(0.9f, 0.85f, 0.75f),
+        .metallic = 1.0f,
     };
 
     Mesh::addMeshToScene(mesh, &shapeList);
