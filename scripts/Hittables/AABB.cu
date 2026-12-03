@@ -63,64 +63,6 @@ void updateEntireBounds(BVH::Bounds* entireBounds, BVH::Bounds* newBoundToInclud
     entireBounds->max.z = std::max(entireBounds->max.z, newBoundToInclude->max.z);
 }
 
-// call after create bounds
-void BVH::AABB::CreateSlabs(BVH::Bounds& b){
-    glm::vec3 minAnchor = b.min;
-    glm::vec3 maxAnchor = b.max;
-
-    glm::vec3 xNorm = glm::vec3(1.0f,0.0f,0.0f);
-    glm::vec3 yNorm = glm::vec3(0.0f,1.0f,0.0f);
-    glm::vec3 zNorm = glm::vec3(0.0f,0.0f,1.0f);
-
-    Raytracer::Plane xPlane1{
-        .normal = xNorm,
-        .anchor = minAnchor
-    };
-    Raytracer::Plane xPlane2{
-        .normal = xNorm,
-        .anchor = maxAnchor
-    };
-
-    Raytracer::Plane yPlane1{
-        .normal = yNorm,
-        .anchor = minAnchor
-    };
-    Raytracer::Plane yPlane2{
-        .normal = yNorm,
-        .anchor = maxAnchor
-    };
-
-
-    Raytracer::Plane zPlane1{
-        .normal = zNorm,
-        .anchor = minAnchor
-    };
-    Raytracer::Plane zPlane2{
-        .normal = zNorm,
-        .anchor = maxAnchor
-    };
-
-
-    Slab xSlab{
-        .plane1 = xPlane1,
-        .plane2 = xPlane2
-    };
-
-    Slab ySlab{
-        .plane1 = yPlane1,
-        .plane2 = yPlane2
-    };
-
-    Slab zSlab{
-        .plane1 = zPlane1,
-        .plane2 = zPlane2
-    };
-
-    this->xSlab = xSlab;
-    this->ySlab = ySlab;
-    this->zSlab = zSlab;
-}
-
 BVH::AABB::AABB(std::vector<Raytracer::Hittable> shapes){
     BVH::Bounds bounds;
     bounds.min = glm::vec3(INFINITY);
@@ -147,52 +89,45 @@ BVH::AABB::AABB(std::vector<Raytracer::Hittable> shapes){
     }
 
     this->bounds = bounds;
-    CreateSlabs(bounds);
 }
 
-// make x = y and y = x
-inline __device__ void swapValues(float* x, float* y){
-    float* temp = x;
-    x = y;
-    y = temp;
-}
+__device__ float BVH::AABB::RayCollide(const Raytracer::Ray ray) const {
+    float tEnter = 0.0f;
+    float tExit = INFINITY;
 
-__device__ const float BVH::AABB::RayCollide(const Raytracer::Ray ray){
-    float tMinX = Raytracer::PlaneRayCollide(xSlab.plane1, ray);
-    float tMaxX = Raytracer::PlaneRayCollide(xSlab.plane2, ray);
+    for (int axis = 0; axis < 3; ++axis) {
+        const float origin = ray.origin[axis];
+        const float direction = ray.dir[axis];
+        const float minBound = bounds.min[axis];
+        const float maxBound = bounds.max[axis];
 
-    float tMinY = Raytracer::PlaneRayCollide(ySlab.plane1, ray);
-    float tMaxY = Raytracer::PlaneRayCollide(ySlab.plane2, ray);
+        if (direction == 0.0f) {
+            // A parallel ray misses if it is outside this axis's slab.
+            if (origin < minBound || origin > maxBound) {
+                return -1.0f;
+            }
+            continue;
+        }
 
-    float tMinZ = Raytracer::PlaneRayCollide(zSlab.plane1, ray);
-    float tMaxZ = Raytracer::PlaneRayCollide(zSlab.plane2, ray);
+        const float inverseDirection = 1.0f / direction;
+        float t0 = (minBound - origin) * inverseDirection;
+        float t1 = (maxBound - origin) * inverseDirection;
 
-    // ensure that the mins are <= the maxs
-    if(tMaxX < tMinX){
-        swapValues(&tMinX, &tMaxX);
-    }
-    if(tMaxY < tMinY){
-        swapValues(&tMinY, &tMaxY);
-    }
-    if(tMaxZ < tMinZ){
-        swapValues(&tMinZ, &tMaxZ);
-    }
+        if (t0 > t1) {
+            const float temp = t0;
+            t0 = t1;
+            t1 = temp;
+        }
 
-    // now check if the intervals overlap
-    float exitPoint = glm::max(glm::max(tMinX, tMinY), tMinZ);
-    float enterPoint = glm::min(glm::min(tMaxX, tMaxY), tMaxZ);
-    // if(exitPoint > 0.0f){
-        // printf("enter: %f exit: %f", enterPoint, exitPoint);
-    // }
-    if (enterPoint > exitPoint || exitPoint < 0.0f) {
-        return -1.0f;
+        tEnter = fmaxf(tEnter, t0);
+        tExit = fminf(tExit, t1);
+
+        if (tEnter > tExit) {
+            return -1.0f;
+        }
     }
 
-    if (enterPoint < 0.0f) {
-        return 0.0f;
-    }
-
-    return enterPoint;
+    return tEnter;
 }
 
 glm::vec3 BVH::AABB::getLongestAxis(){
