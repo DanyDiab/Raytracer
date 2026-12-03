@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 
-BVH::Bounds getBounds(Raytracer::Sphere sphere){
+BVH::Bounds getBounds(const Raytracer::Sphere& sphere){
     BVH::Bounds bounds;
 
     glm::vec3 pos = sphere.position;
@@ -27,7 +27,7 @@ BVH::Bounds getBounds(Raytracer::Sphere sphere){
     return bounds;
 }
 
-BVH::Bounds getBounds(Raytracer::Triangle triangle){
+BVH::Bounds getBounds(const Raytracer::Triangle& triangle){
     BVH::Bounds bounds;
 
     glm::vec3 p1 = triangle.p1;
@@ -63,7 +63,7 @@ void updateEntireBounds(BVH::Bounds* entireBounds, BVH::Bounds* newBoundToInclud
     entireBounds->max.z = std::max(entireBounds->max.z, newBoundToInclude->max.z);
 }
 
-BVH::AABB::AABB(std::vector<Raytracer::Hittable> shapes){
+BVH::AABB::AABB(const std::vector<Raytracer::Hittable>& shapes){
     BVH::Bounds bounds;
     bounds.min = glm::vec3(INFINITY);
     bounds.max = glm::vec3(-INFINITY);
@@ -72,12 +72,12 @@ BVH::AABB::AABB(std::vector<Raytracer::Hittable> shapes){
         BVH::Bounds shapeBounds;
         switch(hit.shapeType){
             case Raytracer::SHAPE_SPHERE:{
-                Raytracer::Sphere sphere = hit.shape.sphere;
+                const Raytracer::Sphere& sphere = hit.shape.sphere;
                 shapeBounds = getBounds(sphere);
                 break;
             };
             case Raytracer::SHAPE_TRIANGLE:{
-                Raytracer::Triangle tri = hit.shape.triangle;
+                const Raytracer::Triangle& tri = hit.shape.triangle;
                 shapeBounds = getBounds(tri);
                 break;
             }

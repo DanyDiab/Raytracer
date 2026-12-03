@@ -33,7 +33,7 @@ namespace Raytracer{
 
 
             __device__  Raytracer::HitRecord rayCollide(const Raytracer::Ray ray) const;
-            __device__ glm::vec3 getShapeNormal(const float distance, const Raytracer::Ray& ray);
+            __device__ glm::vec3 getShapeNormal(const float distance, const Raytracer::Ray& ray) const;
 
         private:
     };

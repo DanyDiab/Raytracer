@@ -49,7 +49,7 @@ namespace Raytracer {
         return hi;
     }
 
-__device__ glm::vec3 Hittable::getShapeNormal(const float distance, const Raytracer::Ray& ray){
+__device__ glm::vec3 Hittable::getShapeNormal(const float distance, const Raytracer::Ray& ray) const{
     glm::vec3 normal;
     switch(shapeType){
         case(Raytracer::SHAPE_SPHERE):{

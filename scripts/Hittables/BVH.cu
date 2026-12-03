@@ -36,7 +36,6 @@ std::vector<Raytracer::Hittable> sortShapes(std::vector<Raytracer::Hittable>& sh
 
         return aScore < bScore;
     });
-
     return shapes;
 }
 
@@ -88,12 +87,12 @@ __device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNo
     stack[stackPtr++] = 0;
 
     Raytracer::HitRecord closestRecord;
-    Raytracer::Hittable closestShape;
+    int closestShapeIndex = -1;
 
     closestRecord.hitDistance = INFINITY;
 
     while(stackPtr > 0){
-        BVHNode root = nodes[stack[--stackPtr]];
+        const BVHNode& root = nodes[stack[--stackPtr]];
 
         float boxDistance = root.aabb.RayCollide(ray);
 
@@ -102,13 +101,13 @@ __device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNo
         }
         // trace this shape
         if(root.childStart < 0){
-            Raytracer::Hittable shapeHit = primitives[root.shapeIndex];
+            const Raytracer::Hittable& shapeHit = primitives[root.shapeIndex];
             Raytracer::HitRecord record = shapeHit.rayCollide(ray);
 
             if(record.hitDistance < 0.0f) continue;
 
             if(record.hitDistance < closestRecord.hitDistance){
-                closestShape = shapeHit;
+                closestShapeIndex = root.shapeIndex;
                 closestRecord = record;
                 closestRecord.mat = shapeHit.mat;
             }
@@ -121,7 +120,7 @@ __device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNo
     }
 
     if(closestRecord.hitDistance < INFINITY){
-        closestRecord.normal = closestShape.getShapeNormal(closestRecord.hitDistance, ray);
+        closestRecord.normal = primitives[closestShapeIndex].getShapeNormal(closestRecord.hitDistance, ray);
     }
     else{
         closestRecord.hitDistance = -1.0f;

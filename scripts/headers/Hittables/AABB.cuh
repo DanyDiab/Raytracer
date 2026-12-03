@@ -15,7 +15,7 @@ namespace BVH{
             __host__ __device__ AABB() = default;
             __host__ __device__ ~AABB() = default;
 
-            AABB(const std::vector<Raytracer::Hittable> hittables);
+            AABB(const std::vector<Raytracer::Hittable>& hittables);
             __device__ float RayCollide(const Raytracer::Ray ray) const;
             glm::vec3 getLongestAxis();
     };
