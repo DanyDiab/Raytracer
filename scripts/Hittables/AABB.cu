@@ -143,12 +143,11 @@ BVH::AABB::AABB(std::vector<Raytracer::Hittable> shapes){
                 std::cerr << "ERROR: HOW DID WE GET HERE? UNKNOWN SHAPE TYPE IN AABB CONSTRUCTION";
             }
         }
-        CreateSlabs(shapeBounds);
         updateEntireBounds(&bounds, &shapeBounds);
     }
 
     this->bounds = bounds;
-
+    CreateSlabs(bounds);
 }
 
 // make x = y and y = x
@@ -169,15 +168,15 @@ __device__ const float BVH::AABB::RayCollide(const Raytracer::Ray ray){
     float tMaxZ = Raytracer::PlaneRayCollide(zSlab.plane2, ray);
 
     // ensure that the mins are <= the maxs
-    // if(tMaxX < tMinX){
-        // swapValues(&tMinX, &tMaxX);
-    // }
-    // if(tMaxY < tMinY){
-        // swapValues(&tMinY, &tMaxY);
-    // }
-    // if(tMaxZ < tMinZ){
-        // swapValues(&tMinZ, &tMaxZ);
-    // }
+    if(tMaxX < tMinX){
+        swapValues(&tMinX, &tMaxX);
+    }
+    if(tMaxY < tMinY){
+        swapValues(&tMinY, &tMaxY);
+    }
+    if(tMaxZ < tMinZ){
+        swapValues(&tMinZ, &tMaxZ);
+    }
 
     // now check if the intervals overlap
     float exitPoint = glm::max(glm::max(tMinX, tMinY), tMinZ);

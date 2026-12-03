@@ -26,7 +26,7 @@ Scenes::SceneInfo LoadCornellBoxTestScene(){
     };
 
     camInfo.quality = {
-        .SamplesPerPixel = 1000,
+        .SamplesPerPixel = 10,
         .maxNumBounces = 50
     };
 
