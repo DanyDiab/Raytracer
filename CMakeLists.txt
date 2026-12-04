@@ -15,12 +15,21 @@ set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 find_package(glfw3 3.3.10 REQUIRED)
 find_package(CUDAToolkit REQUIRED)
 
+include(FetchContent)
+FetchContent_Declare(
+    fastgltf
+    GIT_REPOSITORY https://github.com/spnda/fastgltf.git
+    GIT_TAG v1.0.1
+)
+FetchContent_MakeAvailable(fastgltf)
+
 set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
 set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
 set(MISC_DIR "${SCRIPTSDIR}/Misc")
 set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
 set(HEADERS_DIR "${SCRIPTSDIR}/headers")
+set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
 
 
 add_executable(Raytracer
@@ -53,10 +62,13 @@ add_executable(Raytracer
 
     "${MISC_DIR}/PRNG.cu"
     "${MISC_DIR}/Window.cpp"
-    "${MISC_DIR}/ObjReader.cpp"
     "${MISC_DIR}/PpmWriter.cpp"
     "${MISC_DIR}/CPUTimer.cpp"
     "${MISC_DIR}/GPUTimer.cu"
+
+    "${READERS_SRC_DIR}/ObjReader.cpp"
+    "${READERS_SRC_DIR}/GltfReader.cpp"
+    "${READERS_SRC_DIR}/ModelReader.cpp"
 
     "${SCENES_DIR}/BunnyMirrorScene.cpp"
     "${SCENES_DIR}/SceneLoader.cpp"
@@ -79,6 +91,6 @@ target_include_directories(Raytracer PRIVATE
 target_compile_options(Raytracer PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>)
 target_compile_options(Raytracer PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>)
 
-target_link_libraries(Raytracer PRIVATE glfw CUDA::cudart)
+target_link_libraries(Raytracer PRIVATE glfw CUDA::cudart fastgltf::fastgltf)
 
 target_compile_options(Raytracer PRIVATE -g)

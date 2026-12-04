@@ -2,6 +2,7 @@
 
 This is a path tracing engine built in C++ with CUDA, it has support for the following:
 - Path tracing on the **GPU** with **CUDA**
+- A CPU-built, GPU-traversed **BVH** (bounding volume hierarchy) to cull ray–shape intersection tests
 - *Spheres* and *Triangles*, with a per-object material (albedo, emission, metallic with roughness, and transmission with index of refraction)
 - Perspective **and** Orthographic (yes!, wow! OrthoGraphic!!!) cameras with adjustable FOVs
 - Obj Reader
@@ -13,8 +14,7 @@ I have some long terms goals for this project (If you interested in learning abo
 
 ## In Progress | Whats next
 - Vulkan Capabilities
-- BVH
-- Scene Tools
+- MORE Scene Tools
 - MTL file support for per tri materials
 - Optimzatizations are NEEDED with a goal of realtime
 - Anti-Aliasing HOLY SHIT WE NEED IT XD

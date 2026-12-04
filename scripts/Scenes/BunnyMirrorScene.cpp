@@ -1,7 +1,7 @@
 #include "../headers/Scenes/SceneLoader.hpp"
 #include "../headers/Camera/Camera.hpp"
 #include "../headers/Hittables/Mesh.hpp"
-#include "../headers/Util/ObjReader.hpp"
+#include "../headers/Readers/ModelReader.hpp"
 
 
 
@@ -107,7 +107,8 @@ Scenes::SceneInfo LoadBunnyMirrorScene(){
     shapeList.push_back(mirror2Hit);
 
 
-    std::vector<Raytracer::Triangle> meshTris = FileOps::ReadInObj("./models/stanford-bunny.obj");
+    std::vector<Raytracer::Triangle> meshTris =
+        FileOps::ModelReader::ReadModel("./models/stanford-bunny.obj");
 
     Mesh::Mesh mesh;
     mesh.triangles = meshTris;

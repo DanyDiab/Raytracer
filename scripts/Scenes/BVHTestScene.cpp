@@ -1,7 +1,6 @@
 #include "../headers/Scenes/SceneLoader.hpp"
 #include "../headers/Camera/Camera.hpp"
 #include "../headers/Hittables/Mesh.hpp"
-#include "../headers/Util/ObjReader.hpp"
 #include "CamInfo.hpp"
 #include <vector>
 

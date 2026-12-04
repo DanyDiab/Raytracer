@@ -14,6 +14,7 @@
 #include <format>
 
 constexpr int numFrames = 1;
+constexpr int framesPerSecond = 30;
 
 const std::string frameDir = "./Frames/";
 
@@ -30,7 +31,7 @@ void renderFrames(int argc, char** argv){
         std::string frameFileName = std::format("{}{:03}.ppm", frameDir, i);
         FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName);
 
-        Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f/60);
+        Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f / framesPerSecond);
     }
 }
 
