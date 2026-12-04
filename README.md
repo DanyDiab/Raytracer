@@ -24,9 +24,15 @@ I have some long terms goals for this project (If you interested in learning abo
 
 These are some renders from my project, I plan on adding more here later when things are more fleshed out:
 
+Note that the gifs in here were rendered as a series of frames, then converted to mp4 using `ffmpeg`, then converted to gifs using external tools.
+
 Glass ball:
 
 ![Glass ball](outputs/GlassBall.gif)
+
+Rat Spin: 
+
+![Rat Spin](outputs/rat.gif)
 
 Cornell box:
 
