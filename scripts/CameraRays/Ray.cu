@@ -2,6 +2,7 @@
 #include <glm/common.hpp>
 #include <glm/exponential.hpp>
 #include <glm/ext/quaternion_geometric.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -31,7 +32,7 @@ __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hi
 
             closestShape = shape;
             closestRecord.hitDistance = rayHR.hitDistance;
-            closestRecord.mat = shape.mat;
+            closestRecord.matIndex = shape.materialIndex;
         }
     }
 
@@ -174,23 +175,21 @@ inline __device__ glm::vec3 dielctricScatterDir(float IOR, glm::vec3 incidentAng
     return refractedDir;
 }
 
-__device__ glm::vec3 Raytracer::Ray::determineScatterDirection(Raytracer::HitRecord record, curandState_t* state){
-    Material mat = record.mat;
-
+__device__ glm::vec3 Raytracer::Ray::determineScatterDirection(Raytracer::Material& mat, glm::vec3& norm, curandState_t* state){
     float randT = PRNG::randFloat(state);
 
     if(randT <  mat.transmission){
         // dielectric
-        return dielctricScatterDir(mat.IOR, this->dir, record.normal, state);
+        return dielctricScatterDir(mat.IOR, this->dir, norm, state);
     }
 
     bool metallicScatter = randT <  mat.metallic;
 
     if(metallicScatter){
         float roughness = mat.roughness;
-        return metallicScatterDir(this->dir,record.normal,roughness,state);
+        return metallicScatterDir(this->dir, norm, roughness,state);
     }
     else{
-        return diffuseScatterDir(record.normal, state);
+        return diffuseScatterDir(norm, state);
     }
 }

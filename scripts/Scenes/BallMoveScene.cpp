@@ -3,6 +3,7 @@
 #include "../headers/Hittables/Mesh.hpp"
 #include "Hittable.cuh"
 #include "Sphere.cuh"
+#include <utility>
 #include <vector>
 
 
@@ -35,7 +36,7 @@ Scenes::SceneInfo LoadBallMoveScene(){
         glm::quat(glm::vec3(glm::radians(0.0f), glm::radians(0.0f), 0.0f))
     );
 
-    std::vector<Raytracer::Hittable> shapeList;
+    Scenes::ScenePrimitives primitives;
 
     Raytracer::Sphere Metalsphere = Raytracer::Sphere{
         .radius = 50.0f,
@@ -43,12 +44,13 @@ Scenes::SceneInfo LoadBallMoveScene(){
     };
 
     Raytracer::Hittable MetalsphereHit = Raytracer::Hittable(Metalsphere);
-    MetalsphereHit.mat = {
+    const std::uint16_t metalMaterial = primitives.addMaterial({
         .albedo = glm::vec3(1.0f, 0.0f, 0.0f),
         .metallic = .3f,
-    };
+    });
+    MetalsphereHit.materialIndex = metalMaterial;
 
-    shapeList.push_back(MetalsphereHit);
+    primitives.shapeList.push_back(MetalsphereHit);
 
 
     Raytracer::Sphere glassSphere = Raytracer::Sphere{
@@ -58,13 +60,14 @@ Scenes::SceneInfo LoadBallMoveScene(){
 
     Raytracer::Hittable glassSphereHit = Raytracer::Hittable(glassSphere);
 
-    glassSphereHit.mat = {
+    const std::uint16_t glassMaterial = primitives.addMaterial({
         .albedo = glm::vec3(.8f, .8f, .8f),
         .transmission = .8f,
         .IOR = 1.52
-    };
+    });
+    glassSphereHit.materialIndex = glassMaterial;
 
-    shapeList.push_back(glassSphereHit);
+    primitives.shapeList.push_back(glassSphereHit);
 
     Raytracer::Triangle floorTri1 = Raytracer::Triangle{
         .p1 = glm::vec3(-10000.0f, -50.0f, -10000.0f),
@@ -79,17 +82,16 @@ Scenes::SceneInfo LoadBallMoveScene(){
     };
 
     Raytracer::Hittable floorHit1 = Raytracer::Hittable(floorTri1);
-    floorHit1.mat = {
+    const std::uint16_t floorMaterial = primitives.addMaterial({
         .albedo = glm::vec3(0.2f, .6f, .2f),
-    };
+    });
+    floorHit1.materialIndex = floorMaterial;
 
     Raytracer::Hittable floorHit2 = Raytracer::Hittable(floorTri2);
-    floorHit2.mat = {
-        .albedo = glm::vec3(0.2f, .6f, .2f),
-    };
+    floorHit2.materialIndex = floorMaterial;
 
-    shapeList.push_back(floorHit1);
-    shapeList.push_back(floorHit2);
+    primitives.shapeList.push_back(floorHit1);
+    primitives.shapeList.push_back(floorHit2);
 
     Raytracer::Sphere sun = Raytracer::Sphere{
         .radius = 5000.0f,
@@ -97,15 +99,16 @@ Scenes::SceneInfo LoadBallMoveScene(){
     };
 
     Raytracer::Hittable sunHit = Raytracer::Hittable(sun);
-    sunHit.mat = {
+    const std::uint16_t sunMaterial = primitives.addMaterial({
         .albedo = glm::vec3(1.0f),
         .emittedColor = glm::vec3(1.0f)
-    };
+    });
+    sunHit.materialIndex = sunMaterial;
 
-    shapeList.push_back(sunHit);
+    primitives.shapeList.push_back(sunHit);
 
     Scenes::SceneInfo SI{
-        .shapeList = shapeList,
+        .primitives = std::move(primitives),
         .viewport = vi,
         .camera = cam,
     };
@@ -119,10 +122,10 @@ void advanceBallScene(Scenes::SceneInfo& si, float dt){
     glm::vec3 moveDir(1.0,0.0f,0.0f);
     float speed = 100.0f;
 
-    for(int i = 0; i < si.shapeList.size(); i++){
-        Raytracer::Hittable curr = si.shapeList.at(i);
-        if(curr.mat.transmission < .1f) continue;
-        si.shapeList[i].shape.sphere.position += moveDir * (speed * dt);
+    for (Raytracer::Hittable& hittable : si.primitives.shapeList) {
+        if (si.primitives.materialTable[hittable.materialIndex].transmission < .1f) continue;
+        if (hittable.shapeType != Raytracer::SHAPE_SPHERE) continue;
+        hittable.shape.sphere.position += moveDir * (speed * dt);
     }
 
     return;

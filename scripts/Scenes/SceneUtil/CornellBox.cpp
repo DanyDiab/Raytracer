@@ -8,9 +8,7 @@
 
 namespace SceneUtil{
 
-std::vector<Raytracer::Hittable> createCornellBox(float width, float zOffset){
-
-    std::vector<Raytracer::Hittable> shapes;
+void createCornellBox(float width, float zOffset, Scenes::ScenePrimitives& primitives){
 
     float half = width / 2.0f;
 
@@ -44,35 +42,40 @@ float lightMult = 2.0f;
         .emittedColor = lightColor * lightMult,
     };
 
+    const std::uint16_t redIndex = primitives.addMaterial(red);
+    const std::uint16_t greenIndex = primitives.addMaterial(green);
+    const std::uint16_t whiteIndex = primitives.addMaterial(white);
+    const std::uint16_t lightIndex = primitives.addMaterial(light);
+
     // left wall (red)
     Raytracer::Hittable leftT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lbn, .p2 = lbf, .p3 = ltn });
     Raytracer::Hittable leftT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lbf, .p2 = ltf, .p3 = ltn });
-    leftT1.mat = green;
-    leftT2.mat = green;
+    leftT1.materialIndex = greenIndex;
+    leftT2.materialIndex = greenIndex;
 
     // right wall (green)
     Raytracer::Hittable rightT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = rbf, .p2 = rbn, .p3 = rtf });
     Raytracer::Hittable rightT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = rbn, .p2 = rtn, .p3 = rtf });
-    rightT1.mat = red;
-    rightT2.mat = red;
+    rightT1.materialIndex = redIndex;
+    rightT2.materialIndex = redIndex;
 
     // floor
     Raytracer::Hittable floorT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lbn, .p2 = rbn, .p3 = lbf });
     Raytracer::Hittable floorT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = rbn, .p2 = rbf, .p3 = lbf });
-    floorT1.mat = white;
-    floorT2.mat = white;
+    floorT1.materialIndex = whiteIndex;
+    floorT2.materialIndex = whiteIndex;
 
     // ceiling
     Raytracer::Hittable ceilT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = ltf, .p2 = rtf, .p3 = ltn });
     Raytracer::Hittable ceilT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = rtf, .p2 = rtn, .p3 = ltn });
-    ceilT1.mat = white;
-    ceilT2.mat = white;
+    ceilT1.materialIndex = whiteIndex;
+    ceilT2.materialIndex = whiteIndex;
 
     // back wall
     Raytracer::Hittable backT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lbf, .p2 = rbf, .p3 = ltf });
     Raytracer::Hittable backT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = rbf, .p2 = rtf, .p3 = ltf });
-    backT1.mat = white;
-    backT2.mat = white;
+    backT1.materialIndex = whiteIndex;
+    backT2.materialIndex = whiteIndex;
 
     float lightHalf = width / 5.0f;
     float lightZCenter = zOffset - width / 2.0f;
@@ -85,23 +88,21 @@ float lightMult = 2.0f;
 
     Raytracer::Hittable lightT1 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = llf, .p2 = lrf, .p3 = llb });
     Raytracer::Hittable lightT2 = Raytracer::Hittable(Raytracer::Triangle{ .p1 = lrf, .p2 = lrb, .p3 = llb });
-    lightT1.mat = light;
-    lightT2.mat = light;
+    lightT1.materialIndex = lightIndex;
+    lightT2.materialIndex = lightIndex;
 
-    shapes.push_back(lightT1);
-    shapes.push_back(lightT2);
+    primitives.shapeList.push_back(lightT1);
+    primitives.shapeList.push_back(lightT2);
 
-    shapes.push_back(leftT1);
-    shapes.push_back(leftT2);
-    shapes.push_back(rightT1);
-    shapes.push_back(rightT2);
-    shapes.push_back(floorT1);
-    shapes.push_back(floorT2);
-    shapes.push_back(ceilT1);
-    shapes.push_back(ceilT2);
-    shapes.push_back(backT1);
-    shapes.push_back(backT2);
-
-    return shapes;
+    primitives.shapeList.push_back(leftT1);
+    primitives.shapeList.push_back(leftT2);
+    primitives.shapeList.push_back(rightT1);
+    primitives.shapeList.push_back(rightT2);
+    primitives.shapeList.push_back(floorT1);
+    primitives.shapeList.push_back(floorT2);
+    primitives.shapeList.push_back(ceilT1);
+    primitives.shapeList.push_back(ceilT2);
+    primitives.shapeList.push_back(backT1);
+    primitives.shapeList.push_back(backT2);
 }
 }

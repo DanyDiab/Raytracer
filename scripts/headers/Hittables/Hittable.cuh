@@ -21,8 +21,8 @@ namespace Raytracer{
 
     class Hittable{
         public:
+            uint16_t materialIndex;
             Geometry shape;
-            Material mat;
             ShapeType shapeType;
 
             __host__ __device__ Hittable() = default;

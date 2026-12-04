@@ -3,6 +3,7 @@
 
 #include "Hittable.cuh"
 #include "AABB.cuh"
+#include "Material.hpp"
 #include <vector>
 
 namespace BVH{
@@ -30,6 +31,11 @@ namespace BVH{
     };
 
     // NOTE that this parameter is the GPU Memory nodes
-    __device__ Raytracer::HitRecord trace(const Raytracer::Ray ray, const BVHNode* nodes, const Raytracer::Hittable* primitives);
+    __device__ Raytracer::HitRecord trace(
+        const Raytracer::Ray ray,
+        const BVHNode* nodes,
+        const Raytracer::Hittable* primitives,
+        const Raytracer::Material* matTable
+    );
 
 }

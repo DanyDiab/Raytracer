@@ -7,6 +7,7 @@
 #include <cuda_fp16.h>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/trigonometric.hpp>
+#include <utility>
 #include <vector>
 
 
@@ -40,7 +41,8 @@ Scenes::SceneInfo LoadCornellBoxTestScene(){
         glm::quat(glm::vec3(0.0f, glm::radians(180.0f), 0.0f))
     );
 
-    std::vector<Raytracer::Hittable> shapeList = SceneUtil::createCornellBox(boxWidth, boxZOffset);
+    Scenes::ScenePrimitives primitives;
+    SceneUtil::createCornellBox(boxWidth, boxZOffset, primitives);
 
     Raytracer::Transform boxTrans;
     float floorY = -boxWidth / 2.0f;
@@ -53,14 +55,15 @@ Scenes::SceneInfo LoadCornellBoxTestScene(){
         .albedo = glm::vec3(1.0f),
         // .emittedColor = glm::vec3(.3f)
     };
+    const std::uint16_t whiteMaterial = primitives.addMaterial(whiteMat);
 
     std::vector<Raytracer::Triangle> boxTris = SceneUtil::createBox(boxTrans, whiteMat);
     for(Raytracer::Triangle tri : boxTris){
 
         Raytracer::Hittable h = Raytracer::Hittable(tri);
-        h.mat = whiteMat;
+        h.materialIndex = whiteMaterial;
 
-        shapeList.push_back(h);
+        primitives.shapeList.push_back(h);
     }
 
     Raytracer::Transform mirrorTrans;
@@ -73,18 +76,19 @@ Scenes::SceneInfo LoadCornellBoxTestScene(){
         .metallic = 1.0f,
         .roughness = 0.05f,
     };
+    const std::uint16_t mirrorMaterial = primitives.addMaterial(mirrorMat);
 
     std::vector<Raytracer::Triangle> mirrorTris = SceneUtil::createBox(mirrorTrans, mirrorMat);
     for(Raytracer::Triangle tri : mirrorTris){
 
         Raytracer::Hittable h = Raytracer::Hittable(tri);
-        h.mat = mirrorMat;
+        h.materialIndex = mirrorMaterial;
 
-        shapeList.push_back(h);
+        primitives.shapeList.push_back(h);
     }
 
     Scenes::SceneInfo SI{
-        .shapeList = shapeList,
+        .primitives = std::move(primitives),
         .viewport = vi,
         .camera = cam,
     };
