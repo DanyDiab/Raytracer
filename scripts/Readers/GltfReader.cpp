@@ -270,9 +270,17 @@ Raytracer::Material gltfMatToRTMat(fastgltf::Material gltfMat){
         gltfMat.emissiveFactor.y() * gltfMat.emissiveStrength,
         gltfMat.emissiveFactor.z() * gltfMat.emissiveStrength
     );
+    //temp
+    if (gltfMat.clearcoat) {
+        rtMat.metallic = 1.0f;
+    }
+
     rtMat.transmission = gltfMat.transmission
         ? gltfMat.transmission->transmissionFactor
         : 0.0f;
+    if (gltfMat.ior != 1.5f) {
+        rtMat.transmission = 1.0f;
+    }
     rtMat.IOR = gltfMat.ior;
 
     return rtMat;
@@ -303,7 +311,11 @@ Scenes::ScenePrimitives FileOps::ModelReader::ReadInGltf(const std::string& file
         return sp;
     }
 
-    fastgltf::Parser parser(fastgltf::Extensions::KHR_materials_pbrSpecularGlossiness);
+    fastgltf::Parser parser(
+        fastgltf::Extensions::KHR_materials_pbrSpecularGlossiness
+        | fastgltf::Extensions::KHR_materials_clearcoat
+        | fastgltf::Extensions::KHR_materials_ior
+    );
     constexpr auto options = fastgltf::Options::LoadExternalBuffers;
     auto parsed = parser.loadGltf(file.get(), path.parent_path(), options);
     if (parsed.error() != fastgltf::Error::None) {

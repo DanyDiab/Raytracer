@@ -259,13 +259,15 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
 
     int samples = sceneInfo.camera.camInfo.quality.SamplesPerPixel;
 
-    std::vector<float> progressData(samples);
+    std::vector<progressInfo> progressData;
+    const auto renderStartTime = std::chrono::steady_clock::now();
+    if (flags & Flags::Progress) {
+        progressData.resize(samples);
+    }
 
 
     timer.addMarker("Render Pass");
     for(int i = 0; i < samples; i++){
-        progressData[i] = static_cast<float>(i + 1) / static_cast<float>(samples);
-
         auto now = std::chrono::system_clock::now();
         auto epoch = now.time_since_epoch();
         double currTime = std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
@@ -273,6 +275,12 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
         launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, flags, stream);
 
         if(flags & Flags::Progress){
+            progressData[i] = {
+                .percent = static_cast<float>(i + 1) / static_cast<float>(samples),
+                .samplesCompleted = i + 1,
+                .totalSamples = samples,
+                .startTime = renderStartTime
+            };
             cudaLaunchHostFunc(stream, ProgressCallBack, &progressData[i]);
         }
 
@@ -295,8 +303,7 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
     timer.addMarker("GPU TO CPU MEMCPY");
     cudaMemcpy(colors.data(), GPUmemory.colors, numRays * sizeof(glm::vec3), cudaMemcpyDeviceToHost);
     timer.addMarker("GPU TO CPU MEMCPY");
-
-    std::cout << std::endl;
+    cudaStreamSynchronize(stream);
 
     if(timerEnabled){
         timer.printAllGroupTimes();

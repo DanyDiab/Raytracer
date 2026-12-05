@@ -31,7 +31,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     };
 
     camInfo.quality = {
-        .SamplesPerPixel = 10,
+        .SamplesPerPixel = 200,
         .maxNumBounces = 50
     };
 
@@ -52,7 +52,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
         .radius = boxWidth * 0.2f,
         .position = glm::vec3(
             -boxWidth * 0.35f,
-            -boxWidth * 0.3f,
+            boxWidth * 0.5f - (boxWidth / 2),
             boxZOffset - boxWidth * 0.7f
         ),
     };
