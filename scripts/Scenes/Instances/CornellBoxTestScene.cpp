@@ -1,8 +1,8 @@
-#include "../headers/Scenes/SceneLoader.hpp"
-#include "../headers/Scenes/SceneUtil.hpp"
-#include "../headers/Scenes/CornellBoxTestScene.hpp"
-#include "../headers/Camera/Camera.hpp"
-#include "../headers/Hittables/Hittable.cuh"
+#include "../../headers/Scenes/SceneLoader.hpp"
+#include "../../headers/Scenes/SceneUtil/SceneUtil.hpp"
+#include "../../headers/Scenes/Instances/CornellBoxTestScene.hpp"
+#include "../../headers/Camera/Camera.hpp"
+#include "../../headers/Hittables/Hittable.cuh"
 
 #include <cuda_fp16.h>
 #include <glm/ext/vector_float3.hpp>

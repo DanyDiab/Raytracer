@@ -32,19 +32,16 @@ set(HEADERS_DIR "${SCRIPTSDIR}/headers")
 set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
 
 
-add_executable(Raytracer
-    "${SCRIPTSDIR}/Main.cpp"
-    "${SCRIPTSDIR}/Scenes/SceneLoader.cpp"
-    "${SCRIPTSDIR}/headers/Scenes/SceneInfo.hpp"
-    "${HEADERS_DIR}/Scenes/SceneUtil.hpp"
-    "${SCRIPTSDIR}/Scenes/BVHTestScene.cpp"
-    "${SCRIPTSDIR}/Scenes/BunnyMirrorScene.cpp"
-    "${SCRIPTSDIR}/Scenes/BallMoveScene.cpp"
+set(RAYTRACER_CORE_SOURCES
+    "${SCRIPTSDIR}/Scenes/Instances/BVHTestScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/BunnyMirrorScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/BallMoveScene.cpp"
     "${SCRIPTSDIR}/Scenes/SceneUtil/CornellBox.cpp"
-    "${SCRIPTSDIR}/Scenes/BunnyRotateScene.cpp"
-    "${SCRIPTSDIR}/Scenes/CornellBoxTestScene.cpp"
-    "${SCRIPTSDIR}/Scenes/ModelCornellBoxScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/BunnyRotateScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/CornellBoxTestScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/ModelCornellBoxScene.cpp"
     "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
+    "${SCRIPTSDIR}/Scenes/SceneUtil/SceneCostEstimator.cpp"
 
     "${CAMERA_RAYS_DIR}/Camera.cu"
     "${CAMERA_RAYS_DIR}/Ray.cu"
@@ -58,11 +55,7 @@ add_executable(Raytracer
     "${HITTABLES_DIR}/AABB.cu"
     "${HITTABLES_DIR}/BVH.cu"
 
-
-
     "${MISC_DIR}/PRNG.cu"
-    "${MISC_DIR}/Window.cpp"
-    "${MISC_DIR}/PpmWriter.cpp"
     "${MISC_DIR}/CPUTimer.cpp"
     "${MISC_DIR}/GPUTimer.cu"
 
@@ -70,27 +63,44 @@ add_executable(Raytracer
     "${READERS_SRC_DIR}/GltfReader.cpp"
     "${READERS_SRC_DIR}/ModelReader.cpp"
 
-    "${SCENES_DIR}/BunnyMirrorScene.cpp"
     "${SCENES_DIR}/SceneLoader.cpp"
-    "${SCENES_DIR}/BVHTestScene.cpp"
 )
-set_target_properties(Raytracer PROPERTIES
+
+add_library(RaytracerCore STATIC ${RAYTRACER_CORE_SOURCES})
+set_target_properties(RaytracerCore PROPERTIES
     CUDA_SEPARATE_COMPILATION ON
-    CUDA_RESOLVE_DEVICE_SYMBOLS ON
-    LINKER_LANGUAGE CUDA
 )
 
-
-target_include_directories(Raytracer PRIVATE
+target_include_directories(RaytracerCore PUBLIC
     "${HEADERS_DIR}/Camera"
     "${HEADERS_DIR}/Hittables"
     "${HEADERS_DIR}/RayHits"
     "${HEADERS_DIR}/Util"
 )
 
-target_compile_options(Raytracer PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>)
-target_compile_options(Raytracer PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>)
+target_compile_options(RaytracerCore PRIVATE
+    $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>
+    $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>
+    -g
+)
+target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf)
 
-target_link_libraries(Raytracer PRIVATE glfw CUDA::cudart fastgltf::fastgltf)
+add_executable(Raytracer
+    "${SCRIPTSDIR}/Main.cpp"
+    "${MISC_DIR}/Window.cpp"
+    "${MISC_DIR}/PpmWriter.cpp"
+)
+target_link_libraries(Raytracer PRIVATE RaytracerCore glfw)
+set_target_properties(Raytracer PROPERTIES
+    CUDA_SEPARABLE_COMPILATION ON
+    CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    LINKER_LANGUAGE CUDA
+)
 
-target_compile_options(Raytracer PRIVATE -g)
+add_executable(SceneEstimator "${SCRIPTSDIR}/EstimatorMain.cpp")
+target_link_libraries(SceneEstimator PRIVATE RaytracerCore)
+set_target_properties(SceneEstimator PROPERTIES
+    CUDA_SEPARABLE_COMPILATION ON
+    CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    LINKER_LANGUAGE CUDA
+)

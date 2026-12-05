@@ -1,11 +1,11 @@
-#include "../headers/Scenes/SceneLoader.hpp"
-#include "../headers/Scenes/SceneUtil.hpp"
-#include "../headers/Scenes/ModelCornellBoxScene.hpp"
-#include "../headers/Camera/Camera.hpp"
-#include "../headers/Hittables/Hittable.cuh"
-#include "../headers/Hittables/Mesh.hpp"
-#include "../headers/Hittables/Sphere.cuh"
-#include "../headers/Readers/ModelReader.hpp"
+#include "../../headers/Scenes/SceneLoader.hpp"
+#include "../../headers/Scenes/SceneUtil/SceneUtil.hpp"
+#include "../../headers/Scenes/Instances/ModelCornellBoxScene.hpp"
+#include "../../headers/Camera/Camera.hpp"
+#include "../../headers/Hittables/Hittable.cuh"
+#include "../../headers/Hittables/Mesh.hpp"
+#include "../../headers/Hittables/Sphere.cuh"
+#include "../../headers/Readers/ModelReader.hpp"
 
 #include <algorithm>
 #include <glm/trigonometric.hpp>

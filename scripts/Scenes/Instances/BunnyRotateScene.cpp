@@ -1,9 +1,9 @@
-#include "../headers/Scenes/SceneLoader.hpp"
-#include "../headers/Scenes/SceneUtil.hpp"
-#include "../headers/Camera/Camera.hpp"
-#include "../headers/Hittables/Hittable.cuh"
-#include "../headers/Hittables/Mesh.hpp"
-#include "../headers/Readers/ModelReader.hpp"
+#include "../../headers/Scenes/SceneLoader.hpp"
+#include "../../headers/Scenes/SceneUtil/SceneUtil.hpp"
+#include "../../headers/Camera/Camera.hpp"
+#include "../../headers/Hittables/Hittable.cuh"
+#include "../../headers/Hittables/Mesh.hpp"
+#include "../../headers/Readers/ModelReader.hpp"
 
 #include <algorithm>
 #include <utility>

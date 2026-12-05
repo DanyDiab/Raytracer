@@ -28,8 +28,8 @@ class Camera{
         Camera(const ViewportInfo vi, const CamInfo camInfo);
 
         ViewportInfo viewportInfo;
-
         glm::vec3 viewportPos;
+        CamInfo camInfo;
 
         std::vector<glm::vec3> Render(Scenes::SceneInfo& sceneInfo, int renderingFlags);
 
@@ -37,7 +37,6 @@ class Camera{
         Raytracer::Transform transform;
         std::vector<Raytracer::Ray> rays;
         std::vector<Raytracer::HitRecord> hitRecords;
-        CamInfo camInfo;
 
 
 };

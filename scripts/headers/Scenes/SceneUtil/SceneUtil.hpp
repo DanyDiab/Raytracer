@@ -1,10 +1,10 @@
 #pragma once
 
-#include "../Hittables/Hittable.cuh"
-#include "../Hittables/Triangle.cuh"
-#include "../Hittables/Material.hpp"
-#include "../Util/Transform.hpp"
-#include "ScenePrimitives.hpp"
+#include "../../Hittables/Hittable.cuh"
+#include "../../Hittables/Triangle.cuh"
+#include "../../Hittables/Material.hpp"
+#include "../../Util/Transform.hpp"
+#include "../ScenePrimitives.hpp"
 
 #include <vector>
 

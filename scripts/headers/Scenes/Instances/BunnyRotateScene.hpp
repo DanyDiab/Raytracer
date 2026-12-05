@@ -1,5 +1,5 @@
 #pragma once
 
-#include "./SceneLoader.hpp"
+#include "../SceneLoader.hpp"
 
 Scenes::SceneInfo LoadBunnyRotateScene();

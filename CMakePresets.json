@@ -16,6 +16,14 @@
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
+    },
+    {
+      "name": "estimator",
+      "binaryDir": "${sourceDir}/build-estimator",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -26,6 +34,11 @@
     {
       "name": "release",
       "configurePreset": "release"
+    },
+    {
+      "name": "estimator",
+      "configurePreset": "estimator",
+      "targets": ["SceneEstimator"]
     }
   ]
 }

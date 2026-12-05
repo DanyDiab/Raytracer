@@ -1,10 +1,10 @@
 #include "../headers/Scenes/SceneLoader.hpp"
-#include "../headers/Scenes/BVHTestScene.hpp"
-#include "../headers/Scenes/BunnyMirrorScene.hpp"
-#include "../headers/Scenes/BallMoveScene.hpp"
-#include "../headers/Scenes/BunnyRotateScene.hpp"
-#include "../headers/Scenes/CornellBoxTestScene.hpp"
-#include "../headers/Scenes/ModelCornellBoxScene.hpp"
+#include "../headers/Scenes/Instances/BVHTestScene.hpp"
+#include "../headers/Scenes/Instances/BunnyMirrorScene.hpp"
+#include "../headers/Scenes/Instances/BallMoveScene.hpp"
+#include "../headers/Scenes/Instances/BunnyRotateScene.hpp"
+#include "../headers/Scenes/Instances/CornellBoxTestScene.hpp"
+#include "../headers/Scenes/Instances/ModelCornellBoxScene.hpp"
 
 #include "../headers/Hittables/Hittable.cuh"
 

@@ -1,6 +1,7 @@
-#include "../headers/Scenes/SceneLoader.hpp"
-#include "../headers/Camera/Camera.hpp"
-#include "../headers/Hittables/Mesh.hpp"
+#include "../../headers/Scenes/SceneLoader.hpp"
+#include "../../headers/Camera/Camera.hpp"
+#include "../../headers/Hittables/Mesh.hpp"
+
 #include "Hittable.cuh"
 #include "Sphere.cuh"
 #include <utility>
