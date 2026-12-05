@@ -21,8 +21,8 @@ inline void CUDART_CB ProgressCallBack(void* userData){
         elapsedSeconds * pi->totalSamples / pi->samplesCompleted;
     const float estimatedTimeLeft = estimatedTotalTime - elapsedSeconds;
 
-    char completed = 'X';
-    char unCompleted = 'O';
+    const char* completed = "█";
+    char unCompleted = ' ';
 
     const int barWidth = 50;
     int completedChars = static_cast<int>(pi->percent * barWidth);

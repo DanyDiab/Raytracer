@@ -65,7 +65,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     metallicSphereHit.materialIndex = metallicMaterial;
     primitives.shapeList.push_back(metallicSphereHit);
 
-    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./models/1975Porsche.glb");
+    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./models/CODMonkey.glb");
     const std::size_t modelMaterialOffset = primitives.materialTable.size();
     for (const Raytracer::Material& material : sp.materialTable) {
         primitives.addMaterial(material);
