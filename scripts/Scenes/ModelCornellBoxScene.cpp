@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <glm/trigonometric.hpp>
 #include <limits>
+#include <utility>
 #include <vector>
 #include <glm/common.hpp>
 
@@ -30,7 +31,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     };
 
     camInfo.quality = {
-        .SamplesPerPixel = 1000,
+        .SamplesPerPixel = 200,
         .maxNumBounces = 50
     };
 
@@ -44,29 +45,45 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
         glm::quat(glm::vec3(0.0f, glm::radians(180.0f), 0.0f))
     );
 
-    std::vector<Raytracer::Hittable> shapeList = SceneUtil::createCornellBox(boxWidth, boxZOffset);
+    Scenes::ScenePrimitives primitives;
+    SceneUtil::createCornellBox(boxWidth, boxZOffset, primitives);
 
     Raytracer::Sphere metallicSphere{
         .radius = boxWidth * 0.2f,
         .position = glm::vec3(
             -boxWidth * 0.35f,
-            -boxWidth * 0.3f,
+            boxWidth * 0.5f - (boxWidth / 2),
             boxZOffset - boxWidth * 0.7f
         ),
     };
+
     Raytracer::Hittable metallicSphereHit(metallicSphere);
-    metallicSphereHit.mat = {
+    const std::uint16_t metallicMaterial = primitives.addMaterial({
         .albedo = glm::vec3(1.0f, 1.0f, 1.0f),
         .metallic = 1.0f,
-    };
-    shapeList.push_back(metallicSphereHit);
+    });
+    metallicSphereHit.materialIndex = metallicMaterial;
+    primitives.shapeList.push_back(metallicSphereHit);
 
-    std::vector<Raytracer::Triangle> meshTris = FileOps::ModelReader::ReadModel("./models/CODMonkey.glb");
+    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./models/1975Porsche.glb");
+    const std::size_t modelMaterialOffset = primitives.materialTable.size();
+    for (const Raytracer::Material& material : sp.materialTable) {
+        primitives.addMaterial(material);
+    }
+
+    for (Raytracer::Hittable& hittable : sp.shapeList) {
+        if (hittable.materialIndex < sp.materialTable.size()) {
+            hittable.materialIndex = static_cast<std::uint16_t>(
+                modelMaterialOffset + hittable.materialIndex
+            );
+        }
+    }
+
     std::size_t animatedMeshStartIndex = 0;
     std::size_t animatedMeshCount = 0;
     glm::vec3 animatedMeshPivot(0.0f);
 
-    if (!meshTris.empty()) {
+    if (!sp.shapeList.empty()) {
         Raytracer::Transform meshTrans;
         meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(-50.0f), 0.0f));
 
@@ -80,7 +97,11 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
             boundsMax = glm::max(boundsMax, point);
         };
 
-        for (const Raytracer::Triangle& tri : meshTris) {
+        for (const Raytracer::Hittable& hittable : sp.shapeList) {
+            if (hittable.shapeType != Raytracer::SHAPE_TRIANGLE) {
+                continue;
+            }
+            const Raytracer::Triangle& tri = hittable.shape.triangle;
             includePoint(meshTrans.rotation * tri.p1);
             includePoint(meshTrans.rotation * tri.p2);
             includePoint(meshTrans.rotation * tri.p3);
@@ -89,7 +110,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
         const glm::vec3 modelExtent = boundsMax - boundsMin;
         const float largestExtent = std::max({modelExtent.x, modelExtent.y, modelExtent.z});
 
-        const float sizeModifier = .5f;
+        const float sizeModifier = 1.5f;
         if (largestExtent > 0.0f) {
             // Fit the model to about one tenth of the Cornell box's width.
             const float targetExtent = boxWidth * sizeModifier;
@@ -104,25 +125,21 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
                 floorY - boundsMin.y * meshTrans.scale.y,
                 boxCenterZ - modelCenter.z * meshTrans.scale.z
             );
-            animatedMeshStartIndex = shapeList.size();
-            animatedMeshCount = meshTris.size();
+
+            animatedMeshStartIndex = primitives.shapeList.size();
+            animatedMeshCount = sp.shapeList.size();
             animatedMeshPivot = meshTrans.position + modelCenter * meshTrans.scale;
 
             Mesh::Mesh mesh;
-            mesh.triangles = meshTris;
+            mesh.hittables = sp.shapeList;
             mesh.transform = meshTrans;
-            mesh.mat = {
-                .albedo = glm::vec3(.6f, .6f, .6f),
-                // .metallic = .1f,
-                // .metallic = 1.0f
-            };
 
-            Mesh::addMeshToScene(mesh, &shapeList);
+            Mesh::addMeshToScene(mesh, &primitives);
         }
     }
 
     Scenes::SceneInfo SI{
-        .shapeList = shapeList,
+        .primitives = std::move(primitives),
         .viewport = vi,
         .camera = cam,
         .animatedMeshStartIndex = animatedMeshStartIndex,

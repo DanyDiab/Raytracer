@@ -6,6 +6,7 @@
 #include "../headers/Readers/ModelReader.hpp"
 
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 
@@ -39,22 +40,40 @@ Scenes::SceneInfo LoadBunnyRotateScene(){
         glm::quat(glm::vec3(0.0f, glm::radians(180.0f), 0.0f))
     );
 
-    std::vector<Raytracer::Hittable> shapeList = SceneUtil::createCornellBox(boxWidth, boxZOffset);
+    Scenes::ScenePrimitives primitives;
+    SceneUtil::createCornellBox(boxWidth, boxZOffset, primitives);
 
-    std::vector<Raytracer::Triangle> meshTris =
-        FileOps::ModelReader::ReadModel("./models/stanford-bunny.obj");
+    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./models/stanford-bunny.obj");
+    if (sp.shapeList.empty()) {
+        return Scenes::SceneInfo{
+            .primitives = std::move(primitives),
+            .viewport = vi,
+            .camera = cam,
+        };
+    }
+
+    const std::uint16_t bunnyMaterialIndex = primitives.addMaterial({
+        .albedo = glm::vec3(0.9f, 0.85f, 0.75f),
+    });
+    for (Raytracer::Hittable& hittable : sp.shapeList) {
+        hittable.materialIndex = bunnyMaterialIndex;
+    }
 
     Mesh::Mesh mesh;
-    mesh.triangles = meshTris;
+    mesh.hittables = sp.shapeList;
 
     Raytracer::Transform meshTrans;
 
     meshTrans.rotation = glm::vec3(0.0f);
     meshTrans.scale = glm::vec3(3000.0f);
 
-    float lowestY = meshTris.front().p1.y;
-    for(const Raytracer::Triangle& tri : meshTris){
-        lowestY = std::min({lowestY, tri.p1.y, tri.p2.y, tri.p3.y});
+    float lowestY = sp.shapeList.front().shape.triangle.p1.y;
+    for (const Raytracer::Hittable& hittable : sp.shapeList) {
+        if (hittable.shapeType != Raytracer::SHAPE_TRIANGLE) {
+            continue;
+        }
+        const Raytracer::Triangle& triangle = hittable.shape.triangle;
+        lowestY = std::min({lowestY, triangle.p1.y, triangle.p2.y, triangle.p3.y});
     }
 
     float floorY = -boxWidth / 2.0f;
@@ -62,14 +81,10 @@ Scenes::SceneInfo LoadBunnyRotateScene(){
 
     mesh.transform = meshTrans;
 
-    mesh.mat = {
-        .albedo = glm::vec3(0.9f, 0.85f, 0.75f),
-    };
-
-    Mesh::addMeshToScene(mesh, &shapeList);
+    Mesh::addMeshToScene(mesh, &primitives);
 
     Scenes::SceneInfo SI{
-        .shapeList = shapeList,
+        .primitives = std::move(primitives),
         .viewport = vi,
         .camera = cam,
     };

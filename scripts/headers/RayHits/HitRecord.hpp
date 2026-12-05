@@ -11,7 +11,7 @@ namespace Raytracer{
 
     struct HitRecord{
         float hitDistance;
+        int matIndex;
         glm::vec3 normal;
-        Material mat;
     };
 };

@@ -6,6 +6,7 @@
 
 struct GPUMemory{
     Raytracer::Hittable* primitives;
+    Raytracer::Material* materialTable;
     glm::vec3* colors;
     curandState_t* prngStates;
     BVH::BVHNode* nodes;

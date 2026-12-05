@@ -1,4 +1,5 @@
 #include "../headers/Readers/ModelReader.hpp"
+#include "Hittable.cuh"
 
 #include <array>
 #include <fstream>
@@ -40,9 +41,9 @@ ObjVertexReference ParseVertexReference(const std::string& token) {
 }
 }
 
-std::vector<Raytracer::Triangle> FileOps::ModelReader::ReadInObj(const std::string& filePath) {
+std::vector<Raytracer::Hittable> FileOps::ModelReader::ReadInObj(const std::string& filePath) {
     std::ifstream objFile(filePath);
-    std::vector<Raytracer::Triangle> triangles;
+    std::vector<Raytracer::Hittable> triangles;
 
     if (!objFile.is_open()) {
         std::cerr << "Could not open OBJ file at " << filePath << '\n';
@@ -118,7 +119,10 @@ std::vector<Raytracer::Triangle> FileOps::ModelReader::ReadInObj(const std::stri
                 triangle.p2Normal = glm::vec3(0.0f);
                 triangle.p3Normal = glm::vec3(0.0f);
             }
-            triangles.push_back(triangle);
+            Raytracer::Hittable hittable(triangle);
+            // Scene mesh insertion may replace this with its scene material.
+            hittable.materialIndex = 0;
+            triangles.push_back(hittable);
         }
     }
 

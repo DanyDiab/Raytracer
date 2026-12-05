@@ -1,9 +1,13 @@
 #include "../headers/Readers/ModelReader.hpp"
+#include "../headers/Scenes/ScenePrimitives.hpp"
+#include "Hittable.cuh"
+#include "Ray.cuh"
 
 #include <cctype>
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <vector>
 
 namespace {
 enum class ModelFileType {
@@ -33,10 +37,13 @@ ModelFileType GetModelFileType(std::string extension) {
 }
 }
 
-std::vector<Raytracer::Triangle> FileOps::ModelReader::ReadModel(const std::string& filePath) {
+Scenes::ScenePrimitives FileOps::ModelReader::ReadModel(const std::string& filePath) {
     switch (GetModelFileType(std::filesystem::path(filePath).extension().string())) {
-        case ModelFileType::Obj:
-            return ReadInObj(filePath);
+        case ModelFileType::Obj:{
+                Scenes::ScenePrimitives sp;
+                sp.shapeList = ReadInObj(filePath);
+                return sp;
+            }
         case ModelFileType::Gltf:
         case ModelFileType::Glb:
             return ReadInGltf(filePath);

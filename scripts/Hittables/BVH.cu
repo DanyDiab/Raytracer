@@ -79,7 +79,11 @@ BVH::BVH::BVH(std::vector<Raytracer::Hittable> shapes){
 }
 
 
-__device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNode* nodes, const Raytracer::Hittable* primitives){
+__device__ Raytracer::HitRecord BVH::trace(
+    const Raytracer::Ray ray,
+    const BVHNode* nodes,
+    const Raytracer::Hittable* primitives,
+    const Raytracer::Material* matTable){
 
     int stack[64];
     int stackPtr = 0;
@@ -109,7 +113,7 @@ __device__ Raytracer::HitRecord BVH::trace(const Raytracer::Ray ray, const BVHNo
             if(record.hitDistance < closestRecord.hitDistance){
                 closestShapeIndex = root.shapeIndex;
                 closestRecord = record;
-                closestRecord.mat = shapeHit.mat;
+                closestRecord.matIndex = shapeHit.materialIndex;
             }
             continue;
         }

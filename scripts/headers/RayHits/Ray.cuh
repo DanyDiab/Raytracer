@@ -5,6 +5,7 @@
 #include <glm/geometric.hpp>
 #include <glm/vec4.hpp>
 #include "../Camera/CameraRayGenerationInfo.hpp"
+#include "Material.hpp"
 
 
 namespace Raytracer{
@@ -26,7 +27,7 @@ namespace Raytracer{
             this->dir = dir / mag;
         }
 
-        __device__ glm::vec3 determineScatterDirection(Raytracer::HitRecord record, curandState_t* state);
+        __device__ glm::vec3 determineScatterDirection(Raytracer::Material& mat, glm::vec3& normal, curandState_t* state);
 
         __device__ Raytracer::HitRecord RayIntersectShapes(Raytracer::Hittable* hittables, const int numHittables);
 

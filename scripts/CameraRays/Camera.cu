@@ -62,14 +62,17 @@ __device__ glm::vec3 RayHittableCollision(
     int renderingFlags,
     CamInfo& camInfo,
     BVH::BVHNode* nodes,
-    Raytracer::Hittable* primitives){
+    Raytracer::Hittable* primitives,
+    Raytracer::Material* materialTable
+){
 
-    Raytracer::HitRecord hi = BVH::trace(ray,nodes,primitives);
-
+    Raytracer::HitRecord hi = BVH::trace(ray,nodes,primitives, materialTable);
 
     if(hi.hitDistance < 0.0f){
         return skyColor;
     }
+
+    Raytracer::Material matHit = materialTable[hi.matIndex];
 
     if(renderingFlags & Flags::RenderFlags::DebugNormals){
         return hi.normal * 0.5f + 0.5f;
@@ -77,9 +80,9 @@ __device__ glm::vec3 RayHittableCollision(
 
     int numBounced = 1;
 
-    glm::vec3 throughput = hi.mat.albedo;
+    glm::vec3 throughput = matHit.albedo;
     glm::vec3 incomingLight = glm::vec3(0);
-    glm::vec3 outputtedLight = hi.mat.emittedColor;
+    glm::vec3 outputtedLight = matHit.emittedColor;
 
     unsigned int seed = (unsigned int)index;
 
@@ -89,17 +92,18 @@ __device__ glm::vec3 RayHittableCollision(
         glm::vec3 hitPoint = (ray.dir * hi.hitDistance) + ray.origin;
 
 
-        ray.dir = ray.determineScatterDirection(hi, state);
+        ray.dir = ray.determineScatterDirection(materialTable[hi.matIndex], hi.normal, state);
 
         ray.origin = hitPoint + (ray.dir *.001f);
 
-        hi = BVH::trace(ray,nodes,primitives);
+        hi = BVH::trace(ray,nodes,primitives, materialTable);
         if (hi.hitDistance < 0.001f) {
             incomingLight += skyColor * throughput;
             break;
         }
 
-        outputtedLight += hi.mat.emittedColor;
+        matHit = materialTable[hi.matIndex];
+        outputtedLight += matHit.emittedColor;
         if(renderingFlags & Flags::RenderFlags::DebugNormals){
             incomingLight = hi.normal;
         }
@@ -107,7 +111,7 @@ __device__ glm::vec3 RayHittableCollision(
             incomingLight += outputtedLight * throughput;
         }
 
-        throughput *= (hi.mat.albedo);
+        throughput *= matHit.albedo;
 
         numBounced++;
     }
@@ -124,21 +128,28 @@ __global__ void RenderPass(
     glm::vec3 skyColor,
     int renderingFlags,
     BVH::BVHNode* nodes,
-    Raytracer::Hittable* primitives
+    Raytracer::Hittable* primitives,
+    Raytracer::Material* MaterialTable
 ){
     int index = threadIdx.x + (blockDim.x * blockIdx.x);
 
     if(index < numRays){
         curandState_t prngState = prngStates[index];
         Raytracer::Ray ray = Raytracer::generateRayWithDeviation(camInfo,currTime,index, &prngState);
-        glm::vec3 color = RayHittableCollision(ray, &prngState, skyColor, index, renderingFlags, camInfo.camInfo, nodes, primitives);
+        glm::vec3 color = RayHittableCollision(ray, &prngState, skyColor, index, renderingFlags,
+            camInfo.camInfo, nodes, primitives, MaterialTable);
         colors[index] += color;
 
 		prngStates[index] = prngState;
     }
 }
 
-GPUMemory initGPUMemory(int width, int height, BVH::BVH bvh){
+GPUMemory initGPUMemory(
+    int width,
+    int height,
+    BVH::BVH bvh,
+    std::vector<Raytracer::Material> materialTable
+) {
     int numPixels = height * width;
 
     glm::vec3* colors;
@@ -172,6 +183,12 @@ GPUMemory initGPUMemory(int width, int height, BVH::BVH bvh){
     cudaMalloc(&primitives, numPrimitives * sizeof(Raytracer::Hittable));
     cudaMemcpy(primitives, bvh.primitives.data(), numPrimitives * sizeof(Raytracer::Hittable), cudaMemcpyHostToDevice);
 
+    int numMaterials = materialTable.size();
+    Raytracer::Material* gpuMatTable;
+
+    size_t matSize = numMaterials * sizeof(Raytracer::Material);
+    cudaMalloc(&gpuMatTable, matSize);
+    cudaMemcpy(gpuMatTable, materialTable.data(), matSize, cudaMemcpyHostToDevice);
 
 	PRNG::initRandStates<<<blocks, threads>>>(currTime, prngStates, numPixels);
 
@@ -180,6 +197,7 @@ GPUMemory initGPUMemory(int width, int height, BVH::BVH bvh){
     memory.prngStates = prngStates;
     memory.nodes = nodes;
     memory.primitives = primitives;
+    memory.materialTable = gpuMatTable;
 
     return memory;
 }
@@ -197,7 +215,8 @@ void launchRenderPass(GPUMemory memory, int numRays, CameraRayGenerationInfo cam
         skyColor,
         renderingFlags,
         memory.nodes,
-        memory.primitives
+        memory.primitives,
+        memory.materialTable
     );
 }
 
@@ -217,10 +236,12 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
 
     float left = transform.position.x - (width / 2.0f);
     float bot = transform.position.y - (height / 2.0f);
-    BVH::BVH bvh = BVH::BVH(sceneInfo.shapeList);
+    BVH::BVH bvh = BVH::BVH(sceneInfo.primitives.shapeList);
+
 
     timer.addMarker("INIT GPU MEMORY");
-    GPUMemory GPUmemory = initGPUMemory(width, height, bvh);
+    GPUMemory GPUmemory =
+        initGPUMemory(width, height, bvh, sceneInfo.primitives.materialTable);
     timer.addMarker("INIT GPU MEMORY");
     CameraRayGenerationInfo camInfo;
 
@@ -238,13 +259,15 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
 
     int samples = sceneInfo.camera.camInfo.quality.SamplesPerPixel;
 
-    std::vector<float> progressData(samples);
+    std::vector<progressInfo> progressData;
+    const auto renderStartTime = std::chrono::steady_clock::now();
+    if (flags & Flags::Progress) {
+        progressData.resize(samples);
+    }
 
 
     timer.addMarker("Render Pass");
     for(int i = 0; i < samples; i++){
-        progressData[i] = static_cast<float>(i + 1) / static_cast<float>(samples);
-
         auto now = std::chrono::system_clock::now();
         auto epoch = now.time_since_epoch();
         double currTime = std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
@@ -252,6 +275,12 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
         launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, flags, stream);
 
         if(flags & Flags::Progress){
+            progressData[i] = {
+                .percent = static_cast<float>(i + 1) / static_cast<float>(samples),
+                .samplesCompleted = i + 1,
+                .totalSamples = samples,
+                .startTime = renderStartTime
+            };
             cudaLaunchHostFunc(stream, ProgressCallBack, &progressData[i]);
         }
 
@@ -274,8 +303,7 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
     timer.addMarker("GPU TO CPU MEMCPY");
     cudaMemcpy(colors.data(), GPUmemory.colors, numRays * sizeof(glm::vec3), cudaMemcpyDeviceToHost);
     timer.addMarker("GPU TO CPU MEMCPY");
-
-    std::cout << std::endl;
+    cudaStreamSynchronize(stream);
 
     if(timerEnabled){
         timer.printAllGroupTimes();
