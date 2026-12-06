@@ -6,6 +6,7 @@
 #include <chrono>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -13,6 +14,60 @@
 
 constexpr int SAMPLES = 10;
 constexpr int FPS = 60;
+
+
+enum TIMESIZE{
+    MS,
+    SECONDS,
+    MINUTES,
+    HOURS,
+    DAYS,
+};
+
+struct TimeValue{
+    TIMESIZE timeSize;
+    float value;
+};
+
+const std::map<TIMESIZE, std::string> timeSizeNames{
+    {MS, "MS"},
+    {SECONDS, "S"},
+    {MINUTES, "M"},
+    {HOURS, "H"},
+    {DAYS, "D"},
+};
+
+TimeValue convertToTimeValue(float seconds){
+    TimeValue tv;
+
+    float msCutOff = 1.0f;
+    float minutesCutOff = 60.0f;
+    float hoursCutOff = minutesCutOff * 60.0f;
+    float daysCutOff = hoursCutOff * 24.0f;
+
+    if(seconds >= daysCutOff){
+        tv.timeSize = DAYS;
+        tv.value = seconds / daysCutOff;
+    }
+    else if(seconds >= hoursCutOff){
+        tv.timeSize = HOURS;
+        tv.value = seconds / hoursCutOff;
+    }
+    else if(seconds >= minutesCutOff){
+        tv.timeSize = MINUTES;
+        tv.value = seconds / minutesCutOff;
+    }
+    else if(seconds < msCutOff){
+        tv.timeSize = MS;
+        tv.value = seconds * 1000.0f;
+    }
+    else{
+        tv.timeSize = SECONDS;
+        tv.value = seconds;
+    }
+
+    return tv;
+}
 
 template <typename T, typename U>
 void printVectorTable(
@@ -58,7 +113,10 @@ void printVectorTable(
 }
 
 
+
+
 void SceneUtil::estimateSceneCost(Scenes::SceneList sceneToLoad, Scenes::SceneInfo sceneInfo){
+
     std::vector<int> samplesToEstimate{
         1,5,20,100,500,1000,10000,100000,1000000
     };
@@ -77,17 +135,23 @@ void SceneUtil::estimateSceneCost(Scenes::SceneList sceneToLoad, Scenes::SceneIn
 
     float avgSampleTime = totalTime / SAMPLES;
 
-    std::vector<float> samplesTimeEstimate;
+    std::vector<std::string> samplesTimeEstimate;
     for(const auto& sampleCount : samplesToEstimate){
         float estimate = avgSampleTime * sampleCount;
 
-        samplesTimeEstimate.push_back(estimate);
+        const TimeValue timeValue = convertToTimeValue(estimate);
+        std::ostringstream formattedEstimate;
+        formattedEstimate << std::fixed << std::setprecision(2)
+                          << timeValue.value << ' ' << timeSizeNames.at(timeValue.timeSize);
+        samplesTimeEstimate.push_back(formattedEstimate.str());
     }
+
+    std::cout << "Sample Cost Estimates\n";
 
     printVectorTable(
         samplesToEstimate,
         samplesTimeEstimate,
         "Samples",
-        "Estimated time (seconds)"
+        "Estimated time"
     );
 }

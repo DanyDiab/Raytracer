@@ -3,6 +3,7 @@
 #include <chrono>
 #include <glm/common.hpp>
 #include <iostream>
+#include <string>
 
 struct progressInfo{
     float percent;
@@ -14,6 +15,27 @@ struct progressInfo{
 
 inline void CUDART_CB ProgressCallBack(void* userData){
     progressInfo* pi = static_cast<progressInfo*>(userData);
+    if(pi->percent >= 1.0f || pi->samplesCompleted >= pi->totalSamples){
+        const float totalTime = std::chrono::duration<float>(
+            std::chrono::steady_clock::now() - pi->startTime
+        ).count();
+        const std::string completionText = "* Rendering Complete *";
+        const std::string totalTimeText = "Total Time: " + std::to_string(totalTime) + "s";
+        const std::size_t contentWidth =
+            completionText.size() > totalTimeText.size()
+                ? completionText.size()
+                : totalTimeText.size();
+        const std::string border(contentWidth + 4, '-');
+
+        std::cout << "\033[2K\r+" << border << "+\n"
+                  << "|  " << completionText
+                  << std::string(contentWidth - completionText.size(), ' ') << "  |\n"
+                  << "|  " << totalTimeText
+                  << std::string(contentWidth - totalTimeText.size(), ' ') << "  |\n"
+                  << "+" << border << "+" << std::endl << std::endl;
+        return;
+    }
+
     const float elapsedSeconds = std::chrono::duration<float>(
         std::chrono::steady_clock::now() - pi->startTime
     ).count();
@@ -27,7 +49,7 @@ inline void CUDART_CB ProgressCallBack(void* userData){
     const int barWidth = 50;
     int completedChars = static_cast<int>(pi->percent * barWidth);
 
-    std::cout << "\rRendering Progress | [";
+    std::cout << "\rRendering Progress | {";
     for(int i = 0; i < barWidth; i++){
         if(i < completedChars){
             std::cout << completed;
@@ -36,10 +58,7 @@ inline void CUDART_CB ProgressCallBack(void* userData){
             std::cout << unCompleted;
         }
     }
-    std::cout << "] " << static_cast<int>(pi->percent * 100.0f)
+    std::cout << "} " << static_cast<int>(pi->percent * 100.0f)
               << "% | " << estimatedTimeLeft << "s left | "
               << estimatedTotalTime << "s total" << std::flush;
-    if (pi->samplesCompleted == pi->totalSamples) {
-        std::cout << std::endl;
-    }
 }
