@@ -3,7 +3,7 @@
 #include <cuda_runtime.h>
 #include "../RayHits/HitRecord.hpp"
 #include "../RayHits/Ray.cuh"
-#include "Material.hpp"
+#include "../Materials/Material.hpp"
 #include "../Hittables/Sphere.cuh"
 #include "../Hittables/Triangle.cuh"
 

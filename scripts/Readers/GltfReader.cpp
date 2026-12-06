@@ -1,6 +1,6 @@
 #include "../headers/Readers/ModelReader.hpp"
 #include "Hittable.cuh"
-#include "Material.hpp"
+#include "../headers/Materials/Material.hpp"
 #include "Ray.cuh"
 #include "fastgltf/types.hpp"
 
@@ -14,10 +14,17 @@
 #include <glm/matrix.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
 
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <iostream>
+#include <limits>
+#include <span>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -31,12 +38,101 @@ glm::mat4 ToGlmMatrix(const fastgltf::math::nmat4x4& source) {
     return result;
 }
 
+std::span<const std::byte> GetImageBytes(
+    const fastgltf::Asset& asset,
+    const fastgltf::DataSource& source
+) {
+    return std::visit([&asset](const auto& data) -> std::span<const std::byte> {
+        using T = std::decay_t<decltype(data)>;
+        if constexpr (std::is_same_v<T, fastgltf::sources::Array>
+            || std::is_same_v<T, fastgltf::sources::Vector>) {
+            return {data.bytes.data(), data.bytes.size()};
+        } else if constexpr (std::is_same_v<T, fastgltf::sources::ByteView>) {
+            return data.bytes;
+        } else if constexpr (std::is_same_v<T, fastgltf::sources::BufferView>) {
+            return fastgltf::DefaultBufferDataAdapter{}(asset, data.bufferViewIndex);
+        } else {
+            return {};
+        }
+    }, source);
+}
+
+void ReadImages(
+    fastgltf::Asset& asset,
+    std::vector<Raytracer::TextureImage>& images
+) {
+    images.resize(asset.images.size());
+    for (std::size_t imageIndex = 0; imageIndex < asset.images.size(); ++imageIndex) {
+        const std::span<const std::byte> encoded =
+            GetImageBytes(asset, asset.images[imageIndex].data);
+        if (encoded.empty()
+            || encoded.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+            std::cerr << "Could not load glTF image " << imageIndex
+                      << ": image data is unavailable or too large.\n";
+            continue;
+        }
+
+        int width = 0;
+        int height = 0;
+        int sourceChannels = 0;
+        auto* decoded = stbi_load_from_memory(
+            reinterpret_cast<const stbi_uc*>(encoded.data()),
+            static_cast<int>(encoded.size()),
+            &width,
+            &height,
+            &sourceChannels,
+            STBI_rgb_alpha
+        );
+        if (decoded == nullptr || width <= 0 || height <= 0) {
+            std::cerr << "Could not decode glTF image " << imageIndex << ": "
+                      << stbi_failure_reason() << '\n';
+            stbi_image_free(decoded);
+            continue;
+        }
+
+        const std::size_t rowBytes = static_cast<std::size_t>(width) * 4;
+        if (static_cast<std::size_t>(height)
+            > std::numeric_limits<std::size_t>::max() / rowBytes) {
+            std::cerr << "Could not load glTF image " << imageIndex
+                      << ": decoded dimensions are too large.\n";
+            stbi_image_free(decoded);
+            continue;
+        }
+
+        Raytracer::TextureImage& image = images[imageIndex];
+        image.width = width;
+        image.height = height;
+        const std::size_t pixelBytes = rowBytes * static_cast<std::size_t>(height);
+        image.rgba.assign(decoded, decoded + pixelBytes);
+        stbi_image_free(decoded);
+    }
+}
+
+void ReadTextures(
+    const fastgltf::Asset& asset,
+    const std::vector<Raytracer::TextureImage>& images,
+    std::vector<Raytracer::Texture>& textures
+) {
+    textures.resize(asset.textures.size());
+    for (std::size_t textureIndex = 0; textureIndex < asset.textures.size(); ++textureIndex) {
+        const auto& texture = asset.textures[textureIndex];
+        if (texture.imageIndex && *texture.imageIndex < images.size()
+            && !images[*texture.imageIndex].rgba.empty()) {
+            textures[textureIndex].imageIndex = static_cast<std::int32_t>(*texture.imageIndex);
+        } else {
+            std::cerr << "glTF texture " << textureIndex
+                      << " has no supported, decoded image source.\n";
+        }
+    }
+}
+
 void AppendTriangle(
     std::uint32_t i0,
     std::uint32_t i1,
     std::uint32_t i2,
     const std::vector<glm::vec3>& positions,
     const std::vector<glm::vec3>& normals,
+    const std::vector<glm::vec2>& texcoords,
     const std::size_t matIndex,
     const glm::mat4& worldTransform,
     std::vector<Raytracer::Hittable>& hittables
@@ -54,6 +150,13 @@ void AppendTriangle(
         triangle.p1Normal = normals[i0];
         triangle.p2Normal = normals[i1];
         triangle.p3Normal = normals[i2];
+    }
+
+    if (i0 < texcoords.size() && i1 < texcoords.size() && i2 < texcoords.size()) {
+        triangle.uv1 = texcoords[i0];
+        triangle.uv2 = texcoords[i1];
+        triangle.uv3 = texcoords[i2];
+        triangle.hasUVs = true;
     }
 
     Raytracer::Hittable hit = Raytracer::Hittable(triangle);
@@ -104,6 +207,24 @@ std::vector<glm::vec3> ReadPrimitiveNormals(
     return normals;
 }
 
+std::vector<glm::vec2> ReadPrimitiveTexcoords(
+    fastgltf::Asset& asset,
+    const fastgltf::Primitive& primitive
+) {
+    std::vector<glm::vec2> texcoords;
+    const auto texcoordAttribute = primitive.findAttribute("TEXCOORD_0");
+    if (texcoordAttribute == primitive.attributes.end()) {
+        return texcoords;
+    }
+
+    const auto& accessor = asset.accessors[texcoordAttribute->accessorIndex];
+    texcoords.reserve(accessor.count);
+    for (const glm::vec2& texcoord : fastgltf::iterateAccessor<glm::vec2>(asset, accessor)) {
+        texcoords.push_back(texcoord);
+    }
+    return texcoords;
+}
+
 std::vector<std::uint32_t> ReadPrimitiveIndices(
     fastgltf::Asset& asset,
     const fastgltf::Primitive& primitive,
@@ -131,6 +252,7 @@ void AppendPrimitiveTriangles(
     const std::vector<std::uint32_t>& indices,
     const std::vector<glm::vec3>& positions,
     const std::vector<glm::vec3>& normals,
+    const std::vector<glm::vec2>& texcoords,
     const std::size_t matIndex,
     const glm::mat4& worldTransform,
     std::vector<Raytracer::Hittable>& hittables
@@ -139,24 +261,24 @@ void AppendPrimitiveTriangles(
         case fastgltf::PrimitiveType::Triangles:
             for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
                 AppendTriangle(indices[i], indices[i + 1], indices[i + 2],
-                    positions, normals, matIndex, worldTransform, hittables);
+                    positions, normals, texcoords, matIndex, worldTransform, hittables);
             }
             break;
         case fastgltf::PrimitiveType::TriangleStrip:
             for (std::size_t i = 0; i + 2 < indices.size(); ++i) {
                 if (i % 2 == 0) {
                     AppendTriangle(indices[i], indices[i + 1], indices[i + 2],
-                        positions, normals, matIndex, worldTransform, hittables);
+                        positions, normals, texcoords, matIndex, worldTransform, hittables);
                 } else {
                     AppendTriangle(indices[i + 1], indices[i], indices[i + 2],
-                        positions, normals, matIndex, worldTransform, hittables);
+                        positions, normals, texcoords, matIndex, worldTransform, hittables);
                 }
             }
             break;
         case fastgltf::PrimitiveType::TriangleFan:
             for (std::size_t i = 1; i + 1 < indices.size(); ++i) {
                 AppendTriangle(indices[0], indices[i], indices[i + 1],
-                    positions, normals, matIndex, worldTransform, hittables);
+                    positions, normals, texcoords, matIndex, worldTransform, hittables);
             }
             break;
         default:
@@ -190,6 +312,8 @@ void AppendMeshTriangles(
 
         const std::vector<glm::vec3> normals =
             ReadPrimitiveNormals(asset, primitive, normalTransform);
+        const std::vector<glm::vec2> texcoords =
+            ReadPrimitiveTexcoords(asset, primitive);
         const std::vector<std::uint32_t> indices =
             ReadPrimitiveIndices(asset, primitive, positions.size());
 
@@ -203,6 +327,7 @@ void AppendMeshTriangles(
             indices,
             positions,
             normals,
+            texcoords,
             matIndex,
             worldTransform,
             hittables
@@ -252,6 +377,15 @@ Raytracer::Material gltfMatToRTMat(fastgltf::Material gltfMat){
     );
     rtMat.metallic = gltfMat.pbrData.metallicFactor;
     rtMat.roughness = gltfMat.pbrData.roughnessFactor;
+    if (gltfMat.pbrData.baseColorTexture) {
+        const auto& textureInfo = *gltfMat.pbrData.baseColorTexture;
+        rtMat.baseColorTextureIndex = static_cast<std::int32_t>(textureInfo.textureIndex);
+        if (textureInfo.texCoordIndex != 0) {
+            std::cerr << "Material \"" << gltfMat.name
+                      << "\" uses TEXCOORD_" << textureInfo.texCoordIndex
+                      << "; only TEXCOORD_0 is currently supported.\n";
+        }
+    }
 
     // The specular-glossiness extension uses a different workflow. Approximate
     // it with a non-metallic material and convert glossiness to roughness.
@@ -316,7 +450,8 @@ Scenes::ScenePrimitives FileOps::ModelReader::ReadInGltf(const std::string& file
         | fastgltf::Extensions::KHR_materials_clearcoat
         | fastgltf::Extensions::KHR_materials_ior
     );
-    constexpr auto options = fastgltf::Options::LoadExternalBuffers;
+    constexpr auto options =
+        fastgltf::Options::LoadExternalBuffers | fastgltf::Options::LoadExternalImages;
     auto parsed = parser.loadGltf(file.get(), path.parent_path(), options);
     if (parsed.error() != fastgltf::Error::None) {
         std::cerr << "Could not parse glTF file " << filePath << ": "
@@ -337,6 +472,8 @@ Scenes::ScenePrimitives FileOps::ModelReader::ReadInGltf(const std::string& file
     }
 
     sp.materialTable = readMaterialTable(asset.materials);
+    ReadImages(asset, sp.imageTable);
+    ReadTextures(asset, sp.imageTable, sp.textureTable);
     const std::size_t defaultMaterialIndex = sp.materialTable.size();
     sp.materialTable.push_back(gltfMatToRTMat(fastgltf::Material{}));
 
@@ -351,10 +488,6 @@ Scenes::ScenePrimitives FileOps::ModelReader::ReadInGltf(const std::string& file
         );
     }
 
-    if (!asset.animations.empty()) {
-        std::cerr << "Note: animation tracks in " << filePath
-                  << " were not applied; importing the default pose.\n";
-    }
     sp.shapeList = hittables;
     return sp;
 }

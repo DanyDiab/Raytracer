@@ -25,6 +25,9 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/vec3.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <cstddef>
+#include <iostream>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -140,15 +143,48 @@ __global__ void RenderPass(
             camInfo.camInfo, nodes, primitives, MaterialTable);
         colors[index] += color;
 
-		prngStates[index] = prngState;
+        prngStates[index] = prngState;
     }
+}
+
+void UploadTextureHandleTable(
+    GPUMemory& memory,
+    const std::vector<cudaTextureObject_t>& textureHandles
+) {
+    if (textureHandles.empty()) {
+        return;
+    }
+
+    const std::size_t tableBytes =
+        textureHandles.size() * sizeof(cudaTextureObject_t);
+    cudaError_t cudaStatus = cudaMalloc(&memory.textures, tableBytes);
+    if (cudaStatus != cudaSuccess) {
+        std::cerr << "Could not allocate the CUDA texture table: "
+                  << cudaGetErrorString(cudaStatus) << '\n';
+        return;
+    }
+
+    cudaStatus = cudaMemcpy(
+        memory.textures,
+        textureHandles.data(),
+        tableBytes,
+        cudaMemcpyHostToDevice
+    );
+    if (cudaStatus == cudaSuccess) {
+        return;
+    }
+
+    std::cerr << "Could not upload the CUDA texture table: "
+              << cudaGetErrorString(cudaStatus) << '\n';
+    cudaFree(memory.textures);
+    memory.textures = nullptr;
 }
 
 GPUMemory initGPUMemory(
     int width,
     int height,
     BVH::BVH bvh,
-    std::vector<Raytracer::Material> materialTable
+    const Scenes::ScenePrimitives& scenePrimitives
 ) {
     int numPixels = height * width;
 
@@ -165,12 +201,13 @@ GPUMemory initGPUMemory(
     cudaMalloc(&prngStates, stateBytes);
     cudaMemset(prngStates, 0, stateBytes);
 
-	auto now = std::chrono::system_clock::now();
-	auto epoch = now.time_since_epoch();
-	unsigned long long currTime = std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
+    auto now = std::chrono::system_clock::now();
+    auto epoch = now.time_since_epoch();
+    unsigned long long currTime =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
 
-	int threads = 256;
-	int blocks = (numPixels + threads - 1) / threads;
+    int threads = 256;
+    int blocks = (numPixels + threads - 1) / threads;
 
     int numNodes = bvh.nodes.size();
     BVH::BVHNode* nodes;
@@ -183,16 +220,110 @@ GPUMemory initGPUMemory(
     cudaMalloc(&primitives, numPrimitives * sizeof(Raytracer::Hittable));
     cudaMemcpy(primitives, bvh.primitives.data(), numPrimitives * sizeof(Raytracer::Hittable), cudaMemcpyHostToDevice);
 
-    int numMaterials = materialTable.size();
+    int numMaterials = scenePrimitives.materialTable.size();
     Raytracer::Material* gpuMatTable;
 
     size_t matSize = numMaterials * sizeof(Raytracer::Material);
     cudaMalloc(&gpuMatTable, matSize);
-    cudaMemcpy(gpuMatTable, materialTable.data(), matSize, cudaMemcpyHostToDevice);
+    cudaMemcpy(
+        gpuMatTable,
+        scenePrimitives.materialTable.data(),
+        matSize,
+        cudaMemcpyHostToDevice
+    );
 
-	PRNG::initRandStates<<<blocks, threads>>>(currTime, prngStates, numPixels);
+    GPUMemory memory{};
+    std::vector<cudaTextureObject_t> textureHandles(
+        scenePrimitives.textureTable.size(),
+        0
+    );
+    const cudaChannelFormatDesc channelDesc = cudaCreateChannelDesc<uchar4>();
+    for (std::size_t textureIndex = 0;
+         textureIndex < scenePrimitives.textureTable.size();
+         ++textureIndex) {
+        const Raytracer::Texture& texture = scenePrimitives.textureTable[textureIndex];
+        if (texture.imageIndex < 0 || static_cast<std::size_t>(texture.imageIndex) >= scenePrimitives.imageTable.size()) {
+            continue;
+        }
 
-    GPUMemory memory;
+        const Raytracer::TextureImage& image =
+            scenePrimitives.imageTable[static_cast<std::size_t>(texture.imageIndex)];
+        if (image.width <= 0 || image.height <= 0) {
+            continue;
+        }
+
+        const std::size_t rowBytes = static_cast<std::size_t>(image.width) * 4;
+        if (static_cast<std::size_t>(image.height)
+                > std::numeric_limits<std::size_t>::max() / rowBytes
+            || image.rgba.size() < rowBytes * static_cast<std::size_t>(image.height)) {
+            std::cerr << "Skipping invalid image for texture " << textureIndex << ".\n";
+            continue;
+        }
+
+        cudaArray_t imageArray = nullptr;
+        cudaError_t cudaStatus = cudaMallocArray(
+            &imageArray,
+            &channelDesc,
+            static_cast<std::size_t>(image.width),
+            static_cast<std::size_t>(image.height)
+        );
+        if (cudaStatus != cudaSuccess) {
+            std::cerr << "Could not allocate CUDA image for texture " << textureIndex
+                      << ": " << cudaGetErrorString(cudaStatus) << '\n';
+            continue;
+        }
+
+        cudaStatus = cudaMemcpy2DToArray(
+            imageArray,
+            0,
+            0,
+            image.rgba.data(),
+            rowBytes,
+            rowBytes,
+            static_cast<std::size_t>(image.height),
+            cudaMemcpyHostToDevice
+        );
+        if (cudaStatus != cudaSuccess) {
+            std::cerr << "Could not upload image for texture " << textureIndex
+                      << ": " << cudaGetErrorString(cudaStatus) << '\n';
+            cudaFreeArray(imageArray);
+            continue;
+        }
+
+        cudaResourceDesc resourceDesc{};
+        resourceDesc.resType = cudaResourceTypeArray;
+        resourceDesc.res.array.array = imageArray;
+
+        cudaTextureDesc textureDesc{};
+        textureDesc.addressMode[0] = cudaAddressModeWrap;
+        textureDesc.addressMode[1] = cudaAddressModeWrap;
+        textureDesc.filterMode = cudaFilterModeLinear;
+        textureDesc.readMode = cudaReadModeNormalizedFloat;
+        textureDesc.normalizedCoords = 1;
+
+        cudaTextureObject_t textureObject = 0;
+        cudaStatus = cudaCreateTextureObject(
+            &textureObject,
+            &resourceDesc,
+            &textureDesc,
+            nullptr
+        );
+        if (cudaStatus != cudaSuccess) {
+            std::cerr << "Could not create CUDA texture object " << textureIndex
+                      << ": " << cudaGetErrorString(cudaStatus) << '\n';
+            cudaFreeArray(imageArray);
+            continue;
+        }
+
+        textureHandles[textureIndex] = textureObject;
+        memory.textureArrays.push_back(imageArray);
+        memory.textureObjects.push_back(textureObject);
+    }
+
+    UploadTextureHandleTable(memory, textureHandles);
+
+    PRNG::initRandStates<<<blocks, threads>>>(currTime, prngStates, numPixels);
+
     memory.colors = colors;
     memory.prngStates = prngStates;
     memory.nodes = nodes;
@@ -202,7 +333,31 @@ GPUMemory initGPUMemory(
     return memory;
 }
 
-void launchRenderPass(GPUMemory memory, int numRays, CameraRayGenerationInfo camInfo, double currTime, glm::vec3 skyColor, int renderingFlags, cudaStream_t stream){
+void releaseGPUMemory(GPUMemory& memory) {
+    if (memory.textures != nullptr) cudaFree(memory.textures);
+    if (memory.materialTable != nullptr) cudaFree(memory.materialTable);
+    if (memory.primitives != nullptr) cudaFree(memory.primitives);
+    if (memory.nodes != nullptr) cudaFree(memory.nodes);
+    if (memory.colors != nullptr) cudaFree(memory.colors);
+    if (memory.prngStates != nullptr) cudaFree(memory.prngStates);
+
+    for (cudaTextureObject_t textureObject : memory.textureObjects) {
+        cudaDestroyTextureObject(textureObject);
+    }
+    for (cudaArray_t textureArray : memory.textureArrays) {
+        cudaFreeArray(textureArray);
+    }
+}
+
+void launchRenderPass(
+    GPUMemory memory,
+    int numRays,
+    CameraRayGenerationInfo camInfo,
+    double currTime,
+    glm::vec3 skyColor,
+    int renderingFlags,
+    cudaStream_t stream
+) {
     int threads = 256;
     int blocks = (numRays + threads - 1) / threads;
 
@@ -241,7 +396,7 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
 
     timer.addMarker("INIT GPU MEMORY");
     GPUMemory GPUmemory =
-        initGPUMemory(width, height, bvh, sceneInfo.primitives.materialTable);
+        initGPUMemory(width, height, bvh, sceneInfo.primitives);
     timer.addMarker("INIT GPU MEMORY");
     CameraRayGenerationInfo camInfo;
 
@@ -310,6 +465,7 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
     }
 
     cudaStreamDestroy(stream);
+    releaseGPUMemory(GPUmemory);
 
     return colors;
 }

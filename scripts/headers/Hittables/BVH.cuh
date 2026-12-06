@@ -3,7 +3,7 @@
 
 #include "Hittable.cuh"
 #include "AABB.cuh"
-#include "Material.hpp"
+#include "../Materials/Material.hpp"
 #include <vector>
 
 namespace BVH{

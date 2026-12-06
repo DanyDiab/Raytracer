@@ -23,6 +23,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(fastgltf)
 
+FetchContent_Declare(
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG 1da9ade1e66195252114f5da497f244704a6c58d
+)
+FetchContent_MakeAvailable(stb)
+
 set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
 set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
@@ -84,9 +91,11 @@ set_target_properties(Raytracer PROPERTIES
 target_include_directories(Raytracer PRIVATE
     "${HEADERS_DIR}/Camera"
     "${HEADERS_DIR}/Hittables"
+    "${HEADERS_DIR}/Materials"
     "${HEADERS_DIR}/RayHits"
     "${HEADERS_DIR}/Util"
 )
+target_include_directories(RaytracerCore PRIVATE "${stb_SOURCE_DIR}")
 
 target_compile_options(Raytracer PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>)
 target_compile_options(Raytracer PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>)
