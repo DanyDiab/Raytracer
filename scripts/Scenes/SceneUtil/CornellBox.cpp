@@ -1,7 +1,7 @@
 #include "../../headers/Hittables/Hittable.cuh"
 #include "../../headers/Hittables/Triangle.cuh"
 #include "../../headers/Materials/Material.hpp"
-#include "../../headers/Scenes/SceneUtil/SceneUtil.hpp"
+#include "../../headers/Scenes/SceneUtil.hpp"
 
 #include <glm/vec3.hpp>
 #include <vector>

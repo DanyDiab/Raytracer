@@ -23,11 +23,10 @@ namespace Raytracer {
 
     __device__ Raytracer::HitRecord Hittable::rayCollide(const Raytracer::Ray ray) const{
         // printf("Inside Hittable: %f", sphere.radius);
-        Raytracer::HitRecord hi = {
-            .hitDistance = -1.0f
-        };
+        Raytracer::HitRecord hi{};
+        hi.hitDistance = -1.0f;
 
-        float distance;
+        float distance = -1.0f;
         switch(shapeType){
             case(SHAPE_SPHERE):{
                 distance = SphereRayCollide(shape.sphere, ray);
@@ -35,8 +34,20 @@ namespace Raytracer {
                 break;
             }
             case(SHAPE_TRIANGLE):{
-                distance = TriangleRayCollide(shape.triangle, ray);
-                
+                Raytracer::BACoords barycentric{};
+                distance = TriangleRayCollide(shape.triangle, ray, barycentric);
+
+                bool barySet = barycentric.bA != 0.0f || barycentric.bB != 0.0f || barycentric.bC != 0.0f;
+                if (distance <= 0.0 || !barySet) break;
+
+                hi.barycentric = glm::vec3(
+                    barycentric.bA,
+                    barycentric.bB,
+                    barycentric.bC
+                );
+
+                hi.hasBarycentrics = true;
+
                 break;
             }
             default:{
@@ -49,7 +60,11 @@ namespace Raytracer {
         return hi;
     }
 
-__device__ glm::vec3 Hittable::getShapeNormal(const float distance, const Raytracer::Ray& ray) const{
+__device__ glm::vec3 Hittable::getShapeNormal(
+    const float distance,
+    const Raytracer::Ray& ray,
+    const glm::vec3& barycentric
+) const {
     glm::vec3 normal;
     switch(shapeType){
         case(Raytracer::SHAPE_SPHERE):{
@@ -58,7 +73,7 @@ __device__ glm::vec3 Hittable::getShapeNormal(const float distance, const Raytra
             break;
         }
         case(Raytracer::SHAPE_TRIANGLE):{
-            normal = TriangleNormal(shape.triangle, ray, distance);
+            normal = TriangleNormal(shape.triangle, ray, distance, barycentric);
             break;
         }
         default:{

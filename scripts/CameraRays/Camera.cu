@@ -66,11 +66,11 @@ __device__ glm::vec3 RayHittableCollision(
     CamInfo& camInfo,
     BVH::BVHNode* nodes,
     Raytracer::Hittable* primitives,
-    Raytracer::Material* materialTable
+    Raytracer::Material* materialTable,
+    cudaTextureObject_t* textures
 ){
 
     Raytracer::HitRecord hi = BVH::trace(ray,nodes,primitives, materialTable);
-
     if(hi.hitDistance < 0.0f){
         return skyColor;
     }
@@ -87,6 +87,17 @@ __device__ glm::vec3 RayHittableCollision(
     glm::vec3 incomingLight = glm::vec3(0);
     glm::vec3 outputtedLight = matHit.emittedColor;
 
+    // if set
+    if(matHit.baseColorTextureIndex != -1){
+        int texIndex = matHit.baseColorTextureIndex;
+        cudaTextureObject_t tex = textures[texIndex];
+
+        float4 texColor = tex2D<float4>(tex, hi.uv.x, hi.uv.y);
+
+        glm::vec3 texCVec(texColor.x,texColor.y,texColor.z);
+
+        throughput *= texCVec;
+    }
     unsigned int seed = (unsigned int)index;
 
     const int maxBounces = camInfo.quality.maxNumBounces;
@@ -116,6 +127,17 @@ __device__ glm::vec3 RayHittableCollision(
 
         throughput *= matHit.albedo;
 
+        if(matHit.baseColorTextureIndex != -1){
+            int texIndex = matHit.baseColorTextureIndex;
+            cudaTextureObject_t tex = textures[texIndex];
+
+            float4 texColor = tex2D<float4>(tex, hi.uv.x, hi.uv.y);
+
+            glm::vec3 texCVec(texColor.x,texColor.y,texColor.z);
+
+            throughput *= texCVec;
+        }
+
         numBounced++;
     }
 
@@ -132,15 +154,28 @@ __global__ void RenderPass(
     int renderingFlags,
     BVH::BVHNode* nodes,
     Raytracer::Hittable* primitives,
-    Raytracer::Material* MaterialTable
+    Raytracer::Material* MaterialTable,
+    cudaTextureObject_t* textures
 ){
     int index = threadIdx.x + (blockDim.x * blockIdx.x);
 
     if(index < numRays){
         curandState_t prngState = prngStates[index];
         Raytracer::Ray ray = Raytracer::generateRayWithDeviation(camInfo,currTime,index, &prngState);
-        glm::vec3 color = RayHittableCollision(ray, &prngState, skyColor, index, renderingFlags,
-            camInfo.camInfo, nodes, primitives, MaterialTable);
+
+        glm::vec3 color = RayHittableCollision(
+            ray,
+            &prngState,
+            skyColor,
+            index,
+            renderingFlags,
+            camInfo.camInfo,
+            nodes,
+            primitives,
+            MaterialTable,
+            textures
+        );
+
         colors[index] += color;
 
         prngStates[index] = prngState;
@@ -316,8 +351,8 @@ GPUMemory initGPUMemory(
         }
 
         textureHandles[textureIndex] = textureObject;
-        memory.textureArrays.push_back(imageArray);
-        memory.textureObjects.push_back(textureObject);
+        memory.hostMemory.textureArrays.push_back(imageArray);
+        memory.hostMemory.textureObjects.push_back(textureObject);
     }
 
     UploadTextureHandleTable(memory, textureHandles);
@@ -341,10 +376,10 @@ void releaseGPUMemory(GPUMemory& memory) {
     if (memory.colors != nullptr) cudaFree(memory.colors);
     if (memory.prngStates != nullptr) cudaFree(memory.prngStates);
 
-    for (cudaTextureObject_t textureObject : memory.textureObjects) {
+    for (cudaTextureObject_t textureObject : memory.hostMemory.textureObjects) {
         cudaDestroyTextureObject(textureObject);
     }
-    for (cudaArray_t textureArray : memory.textureArrays) {
+    for (cudaArray_t textureArray : memory.hostMemory.textureArrays) {
         cudaFreeArray(textureArray);
     }
 }
@@ -371,7 +406,8 @@ void launchRenderPass(
         renderingFlags,
         memory.nodes,
         memory.primitives,
-        memory.materialTable
+        memory.materialTable,
+        memory.textures
     );
 }
 

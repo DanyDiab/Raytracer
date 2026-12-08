@@ -1,4 +1,4 @@
-#include "../../headers/Scenes/SceneUtil/SceneUtil.hpp"
+#include "../../headers/Scenes/SceneUtil.hpp"
 #include "../../headers/Materials/Material.hpp"
 #include "Transform.hpp"
 #include "Triangle.cuh"

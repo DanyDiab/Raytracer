@@ -42,14 +42,13 @@ inline __device__ Raytracer::BACoords GetBaryCentricCoords(const Raytracer::Tria
     return baCoords;
 }
 
-inline __device__ glm::vec3 TriangleVertexRayNormal(const Raytracer::Triangle triangle, const Raytracer::Ray ray, const float distance){
-    glm::vec3 hitPoint = ray.origin + (ray.dir * distance);
-
-    Raytracer::BACoords baCoords = GetBaryCentricCoords(triangle, hitPoint);
-
-    glm::vec3 aContib = baCoords.bA * triangle.p1Normal;
-    glm::vec3 bContib = baCoords.bB * triangle.p2Normal;
-    glm::vec3 cContib = baCoords.bC * triangle.p3Normal;
+inline __device__ glm::vec3 TriangleVertexRayNormal(
+    const Raytracer::Triangle triangle,
+    const glm::vec3& barycentric
+) {
+    glm::vec3 aContib = barycentric.x * triangle.p1Normal;
+    glm::vec3 bContib = barycentric.y * triangle.p2Normal;
+    glm::vec3 cContib = barycentric.z * triangle.p3Normal;
 
     glm::vec3 vNorm = aContib + bContib + cContib;
 
@@ -69,25 +68,27 @@ inline __device__ glm::vec3 TriangleFaceRayNormal(const Raytracer::Triangle tria
 }
 
 // routes between either face or vertex normals, depending on if they are set or not
-__device__ glm::vec3 TriangleNormal(const Raytracer::Triangle triangle, const Raytracer::Ray ray, const float distance){
-
+__device__ glm::vec3 TriangleNormal(
+    const Raytracer::Triangle triangle,
+    const Raytracer::Ray ray,
+    const float distance,
+    const glm::vec3& barycentric
+) {
     bool useFaceNorms = triangle.p1Normal == glm::vec3(0);
-    glm::vec3 normal = useFaceNorms ? TriangleFaceRayNormal(triangle, ray) : TriangleVertexRayNormal(triangle, ray, distance);
+    glm::vec3 normal = useFaceNorms
+        ? TriangleFaceRayNormal(triangle, ray)
+        : TriangleVertexRayNormal(triangle, barycentric);
 
     return normal;
 }
 
 
-inline __device__ bool pointInTriangle(const Raytracer::Triangle triangle, glm::vec3 point){
-
-    Raytracer::BACoords coords = GetBaryCentricCoords(triangle, point);
-    bool valid = coords.bA >= 0.0f && coords.bB >= 0.0f && coords.bC >= 0.0f;
-
-    return valid;
-}
-
-
-__device__ float TriangleRayCollide(const Raytracer::Triangle triangle, const Raytracer::Ray ray){
+__device__ float TriangleRayCollide(
+    const Raytracer::Triangle triangle,
+    const Raytracer::Ray ray,
+    Raytracer::BACoords& barycentric
+) {
+    barycentric = {};
     glm::vec3 normal = TriangleFaceRayNormal(triangle, ray);
 
     Raytracer::Plane plane{
@@ -103,9 +104,10 @@ __device__ float TriangleRayCollide(const Raytracer::Triangle triangle, const Ra
 
     glm::vec3 planeHitPoint = ray.origin + ray.dir * planeHitDistance;
 
-    bool inTriangle = pointInTriangle(triangle, planeHitPoint);
-
-    float dist = inTriangle ? planeHitDistance : -1;
-
-    return dist;
+    barycentric = GetBaryCentricCoords(triangle, planeHitPoint);
+    const bool inTriangle =
+        barycentric.bA >= 0.0f
+        && barycentric.bB >= 0.0f
+        && barycentric.bC >= 0.0f;
+    return inTriangle ? planeHitDistance : -1.0f;
 }

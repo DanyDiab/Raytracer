@@ -37,7 +37,12 @@ set(MISC_DIR "${SCRIPTSDIR}/Misc")
 set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
 set(HEADERS_DIR "${SCRIPTSDIR}/headers")
 set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
+set(MATERIALS_DIR "${SCRIPTSDIR}/Materials")
 
+set_source_files_properties(
+    "${MATERIALS_DIR}/UVSampler.cpp"
+    PROPERTIES LANGUAGE CUDA
+)
 
 add_executable(Raytracer
     "${SCRIPTSDIR}/Main.cpp"
@@ -76,6 +81,7 @@ add_executable(Raytracer
     "${READERS_SRC_DIR}/ObjReader.cpp"
     "${READERS_SRC_DIR}/GltfReader.cpp"
     "${READERS_SRC_DIR}/ModelReader.cpp"
+    "${MATERIALS_DIR}/UVSampler.cpp"
 
     "${SCENES_DIR}/BunnyMirrorScene.cpp"
     "${SCENES_DIR}/SceneLoader.cpp"
@@ -95,7 +101,7 @@ target_include_directories(Raytracer PRIVATE
     "${HEADERS_DIR}/RayHits"
     "${HEADERS_DIR}/Util"
 )
-target_include_directories(RaytracerCore PRIVATE "${stb_SOURCE_DIR}")
+target_include_directories(Raytracer PRIVATE "${stb_SOURCE_DIR}")
 
 target_compile_options(Raytracer PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>)
 target_compile_options(Raytracer PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>)
