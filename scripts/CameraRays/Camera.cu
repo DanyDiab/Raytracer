@@ -415,8 +415,8 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
 
     cudaStreamCreate(&stream);
     Time::GPUTimer timer(timerEnabled, stream);
-    glm::vec3 skyColor = glm::vec3(155 / 255.0,203 / 255.0,242 / 255.0);
-    // glm::vec3 skyColor = glm::vec3(0);
+    // glm::vec3 skyColor = glm::vec3(155 / 255.0,203 / 255.0,242 / 255.0);
+    glm::vec3 skyColor = glm::vec3(.2f);
 
     int width = viewportInfo.width;
     int height = viewportInfo.height;

@@ -56,6 +56,7 @@ add_executable(Raytracer
     "${SCRIPTSDIR}/Scenes/BunnyRotateScene.cpp"
     "${SCRIPTSDIR}/Scenes/CornellBoxTestScene.cpp"
     "${SCRIPTSDIR}/Scenes/ModelCornellBoxScene.cpp"
+    "${SCRIPTSDIR}/Scenes/StandaloneModelScene.cpp"
     "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
 
     "${CAMERA_RAYS_DIR}/Camera.cu"

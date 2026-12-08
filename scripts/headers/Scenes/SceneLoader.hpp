@@ -13,7 +13,8 @@ namespace Scenes{
         BALLMOVE,
         BUNNYROTATE,
         CORNELLBOXTEST,
-        MODELCORNELLBOX
+        MODELCORNELLBOX,
+        STANDALONEMODEL
     };
 
     SceneInfo LoadScene(SceneList scene);
