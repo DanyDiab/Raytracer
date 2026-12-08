@@ -395,6 +395,11 @@ Raytracer::Material gltfMatToRTMat(fastgltf::Material gltfMat){
             gltfMat.specularGlossiness->diffuseFactor.y(),
             gltfMat.specularGlossiness->diffuseFactor.z()
         );
+        if (gltfMat.specularGlossiness->diffuseTexture) {
+            rtMat.baseColorTextureIndex = static_cast<std::int32_t>(
+                gltfMat.specularGlossiness->diffuseTexture->textureIndex
+            );
+        }
         rtMat.metallic = 0.0f;
         rtMat.roughness = 1.0f - gltfMat.specularGlossiness->glossinessFactor;
     }

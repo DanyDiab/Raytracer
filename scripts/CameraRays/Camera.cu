@@ -9,6 +9,7 @@
 #include "../headers/Util/PRNG.cuh"
 #include "../headers/Util/Transform.hpp"
 #include "../headers/RayHits/Ray.cuh"
+#include "../headers/Util/PrintHelper.cuh"
 #include "../headers/Camera/CameraRayGenerationInfo.hpp"
 #include "../headers/Util/RayAveraging.cuh"
 #include "../headers/Camera/RenderFlags.hpp"
@@ -95,7 +96,6 @@ __device__ glm::vec3 RayHittableCollision(
         float4 texColor = tex2D<float4>(tex, hi.uv.x, hi.uv.y);
 
         glm::vec3 texCVec(texColor.x,texColor.y,texColor.z);
-
         throughput *= texCVec;
     }
     unsigned int seed = (unsigned int)index;
@@ -124,9 +124,7 @@ __device__ glm::vec3 RayHittableCollision(
         else{
             incomingLight += outputtedLight * throughput;
         }
-
-        throughput *= matHit.albedo;
-
+        glm::vec3 throughputToAdd = matHit.albedo;
         if(matHit.baseColorTextureIndex != -1){
             int texIndex = matHit.baseColorTextureIndex;
             cudaTextureObject_t tex = textures[texIndex];
@@ -134,10 +132,9 @@ __device__ glm::vec3 RayHittableCollision(
             float4 texColor = tex2D<float4>(tex, hi.uv.x, hi.uv.y);
 
             glm::vec3 texCVec(texColor.x,texColor.y,texColor.z);
-
-            throughput *= texCVec;
+            throughputToAdd *= texCVec;
         }
-
+        throughput *= throughputToAdd;
         numBounced++;
     }
 
@@ -418,8 +415,8 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
 
     cudaStreamCreate(&stream);
     Time::GPUTimer timer(timerEnabled, stream);
-    // glm::vec3 skyColor = glm::vec3(155 / 255.0,203 / 255.0,242 / 255.0);
-    glm::vec3 skyColor = glm::vec3(0);
+    glm::vec3 skyColor = glm::vec3(155 / 255.0,203 / 255.0,242 / 255.0);
+    // glm::vec3 skyColor = glm::vec3(0);
 
     int width = viewportInfo.width;
     int height = viewportInfo.height;

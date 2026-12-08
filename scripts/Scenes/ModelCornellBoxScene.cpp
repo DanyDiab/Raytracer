@@ -31,7 +31,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     };
 
     camInfo.quality = {
-        .SamplesPerPixel = 5,
+        .SamplesPerPixel = 10,
         .maxNumBounces = 50
     };
 
@@ -105,7 +105,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
 
     if (!sp.shapeList.empty()) {
         Raytracer::Transform meshTrans;
-        meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(-50.0f), 0.0f));
+        meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(-70.0f), 0.0f));
 
         // Bound the rotated model so placement and scaling account for its orientation.
         const float infinity = std::numeric_limits<float>::infinity();
@@ -130,7 +130,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
         const glm::vec3 modelExtent = boundsMax - boundsMin;
         const float largestExtent = std::max({modelExtent.x, modelExtent.y, modelExtent.z});
 
-        const float sizeModifier = 1.5f;
+        const float sizeModifier = .7f;
         if (largestExtent > 0.0f) {
             // Fit the model to about one tenth of the Cornell box's width.
             const float targetExtent = boxWidth * sizeModifier;
