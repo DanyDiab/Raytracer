@@ -70,8 +70,8 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
         }
         case PERSPECTIVE:{
             // add .5 to be in the middle of the pixel
-            float NDCx = (static_cast<float>(rasterX) + .5f) / camInfo.width;
-            float NDCy = (static_cast<float>(rasterY) + .5f) / camInfo.height;
+            float NDCx = (static_cast<float>(rasterX + deviation.x) + .5f) / camInfo.width;
+            float NDCy = (static_cast<float>(rasterY + deviation.y) + .5f) / camInfo.height;
 
             float screenSpaceX = (NDCx * 2) - 1;
             // flip Y to match screen space

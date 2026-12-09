@@ -7,7 +7,7 @@
 
 int main() {
     try {
-        const Scenes::SceneList sceneToLoad = Scenes::MODELCORNELLBOX;
+        const Scenes::SceneList sceneToLoad = Scenes::STANDALONEMODEL;
         Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
         SceneUtil::estimateSceneCost(sceneToLoad, std::move(sceneInfo));
     } catch (const std::exception& error) {
