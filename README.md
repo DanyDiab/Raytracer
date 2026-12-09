@@ -5,8 +5,9 @@ This is a path tracing engine built in C++ with CUDA, it has support for the fol
 - A CPU-built, GPU-traversed **BVH** (bounding volume hierarchy) to cull ray–shape intersection tests
 - *Spheres* and *Triangles*, with a per-object material (albedo, emission, metallic with roughness, and transmission with index of refraction)
 - Perspective **and** Orthographic (yes!, wow! OrthoGraphic!!!) cameras with adjustable FOVs
-- Obj Reader
+- Obj Reader and Gltf Readers
 - Some Command Line Flags: `-dn` debug normals, `-pro` progress output, `-perf` performance metrics
+- A Scene Cost Estimator which estimates the cost of a scene at different SPP (Samples Per Pixel)
 
 This is my passion project that is currently in development (when I have time)
 
@@ -15,10 +16,10 @@ I have some long terms goals for this project (If you interested in learning abo
 ## In Progress | Whats next
 - Vulkan Capabilities
 - MORE Scene Tools
-- MTL file support for per tri materials
+- Texture Sampling
 - Optimzatizations are NEEDED with a goal of realtime
 - Anti-Aliasing HOLY SHIT WE NEED IT XD
-- Denoising
+- Denoising | Upsampling
 
 ## Examples
 

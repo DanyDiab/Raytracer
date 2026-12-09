@@ -1,5 +1,5 @@
 #include "../../headers/Scenes/SceneUtil/SceneUtil.hpp"
-#include "Material.hpp"
+#include "../../headers/Materials/Material.hpp"
 #include "Transform.hpp"
 #include "Triangle.cuh"
 #include <glm/ext/matrix_float4x4.hpp>

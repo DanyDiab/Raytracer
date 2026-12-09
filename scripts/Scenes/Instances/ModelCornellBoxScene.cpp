@@ -31,7 +31,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     };
 
     camInfo.quality = {
-        .SamplesPerPixel = 200,
+        .SamplesPerPixel = 10,
         .maxNumBounces = 50
     };
 
@@ -67,8 +67,28 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
 
     Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./models/CODMonkey.glb");
     const std::size_t modelMaterialOffset = primitives.materialTable.size();
+    const std::size_t modelImageOffset = primitives.imageTable.size();
+    primitives.imageTable.insert(
+        primitives.imageTable.end(),
+        sp.imageTable.begin(),
+        sp.imageTable.end()
+    );
+
+    const std::size_t modelTextureOffset = primitives.textureTable.size();
+    for (Raytracer::Texture texture : sp.textureTable) {
+        if (texture.imageIndex >= 0) {
+            texture.imageIndex += static_cast<std::int32_t>(modelImageOffset);
+        }
+        primitives.textureTable.push_back(texture);
+    }
+
     for (const Raytracer::Material& material : sp.materialTable) {
-        primitives.addMaterial(material);
+        Raytracer::Material adjustedMaterial = material;
+        if (adjustedMaterial.baseColorTextureIndex >= 0) {
+            adjustedMaterial.baseColorTextureIndex +=
+                static_cast<std::int32_t>(modelTextureOffset);
+        }
+        primitives.addMaterial(adjustedMaterial);
     }
 
     for (Raytracer::Hittable& hittable : sp.shapeList) {
@@ -85,7 +105,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
 
     if (!sp.shapeList.empty()) {
         Raytracer::Transform meshTrans;
-        meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(-50.0f), 0.0f));
+        meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(-70.0f), 0.0f));
 
         // Bound the rotated model so placement and scaling account for its orientation.
         const float infinity = std::numeric_limits<float>::infinity();
@@ -110,7 +130,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
         const glm::vec3 modelExtent = boundsMax - boundsMin;
         const float largestExtent = std::max({modelExtent.x, modelExtent.y, modelExtent.z});
 
-        const float sizeModifier = 1.5f;
+        const float sizeModifier = .7f;
         if (largestExtent > 0.0f) {
             // Fit the model to about one tenth of the Cornell box's width.
             const float targetExtent = boxWidth * sizeModifier;

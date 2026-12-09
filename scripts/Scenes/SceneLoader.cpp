@@ -5,11 +5,13 @@
 #include "../headers/Scenes/Instances/BunnyRotateScene.hpp"
 #include "../headers/Scenes/Instances/CornellBoxTestScene.hpp"
 #include "../headers/Scenes/Instances/ModelCornellBoxScene.hpp"
+#include "../headers/Scenes/Instances/StandaloneModelScene.hpp"
 
 #include "../headers/Hittables/Hittable.cuh"
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
+#include <stdexcept>
 #include <vector>
 
 Scenes::SceneInfo Scenes::LoadScene(SceneList scene){
@@ -32,6 +34,11 @@ Scenes::SceneInfo Scenes::LoadScene(SceneList scene){
         case MODELCORNELLBOX:
             return LoadModelCornellBoxScene();
             break;
+        case STANDALONEMODEL:
+            return LoadStandaloneModelScene();
+            break;
+        default:
+            throw std::invalid_argument("Unknown scene type");
     }
 }
 
@@ -64,5 +71,7 @@ void Scenes::advanceSceneFrame(Scenes::SceneList scene, SceneInfo& sceneInfo, fl
             }
             break;
         }
+        case STANDALONEMODEL:
+            break;
     }
 }

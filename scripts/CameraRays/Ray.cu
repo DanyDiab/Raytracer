@@ -10,11 +10,11 @@
 #include "../headers/Hittables/Hittable.cuh"
 #include "../headers/RayHits/HitRecord.hpp"
 #include "../headers/Camera//CameraRayGenerationInfo.hpp"
-#include "../headers/Hittables/Material.hpp"
+#include "../headers/Materials/Material.hpp"
 #include "../headers/Util/PRNG.cuh"
 
 __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hittable* hittables, const int numHittables){
-    Raytracer::HitRecord closestRecord;
+    Raytracer::HitRecord closestRecord{};
     closestRecord.hitDistance = -1.0f;
     Raytracer::Hittable closestShape;
 
@@ -31,13 +31,17 @@ __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hi
             hit = true;
 
             closestShape = shape;
-            closestRecord.hitDistance = rayHR.hitDistance;
+            closestRecord = rayHR;
             closestRecord.matIndex = shape.materialIndex;
         }
     }
 
     if (hit) {
-        closestRecord.normal = closestShape.getShapeNormal(closestRecord.hitDistance, *this);
+        closestRecord.normal = closestShape.getShapeNormal(
+            closestRecord.hitDistance,
+            *this,
+            closestRecord.barycentric
+        );
     }
 
     return closestRecord;

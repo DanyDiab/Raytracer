@@ -23,6 +23,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(fastgltf)
 
+FetchContent_Declare(
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG 1da9ade1e66195252114f5da497f244704a6c58d
+)
+FetchContent_MakeAvailable(stb)
+
 set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
 set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
@@ -30,7 +37,12 @@ set(MISC_DIR "${SCRIPTSDIR}/Misc")
 set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
 set(HEADERS_DIR "${SCRIPTSDIR}/headers")
 set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
+set(MATERIALS_DIR "${SCRIPTSDIR}/Materials")
 
+set_source_files_properties(
+    "${MATERIALS_DIR}/UVSampler.cpp"
+    PROPERTIES LANGUAGE CUDA
+)
 
 set(RAYTRACER_CORE_SOURCES
     "${SCRIPTSDIR}/Scenes/Instances/BVHTestScene.cpp"
@@ -40,6 +52,7 @@ set(RAYTRACER_CORE_SOURCES
     "${SCRIPTSDIR}/Scenes/Instances/BunnyRotateScene.cpp"
     "${SCRIPTSDIR}/Scenes/Instances/CornellBoxTestScene.cpp"
     "${SCRIPTSDIR}/Scenes/Instances/ModelCornellBoxScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/StandaloneModelScene.cpp"
     "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
     "${SCRIPTSDIR}/Scenes/SceneUtil/SceneCostEstimator.cpp"
 
@@ -62,21 +75,24 @@ set(RAYTRACER_CORE_SOURCES
     "${READERS_SRC_DIR}/ObjReader.cpp"
     "${READERS_SRC_DIR}/GltfReader.cpp"
     "${READERS_SRC_DIR}/ModelReader.cpp"
+    "${MATERIALS_DIR}/UVSampler.cpp"
 
     "${SCENES_DIR}/SceneLoader.cpp"
 )
 
 add_library(RaytracerCore STATIC ${RAYTRACER_CORE_SOURCES})
 set_target_properties(RaytracerCore PROPERTIES
-    CUDA_SEPARATE_COMPILATION ON
+    CUDA_SEPARABLE_COMPILATION ON
 )
 
 target_include_directories(RaytracerCore PUBLIC
     "${HEADERS_DIR}/Camera"
     "${HEADERS_DIR}/Hittables"
+    "${HEADERS_DIR}/Materials"
     "${HEADERS_DIR}/RayHits"
     "${HEADERS_DIR}/Util"
 )
+target_include_directories(RaytracerCore PRIVATE "${stb_SOURCE_DIR}")
 
 target_compile_options(RaytracerCore PRIVATE
     $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>

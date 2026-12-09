@@ -3,7 +3,7 @@
 #include <cuda_runtime.h>
 #include "../RayHits/HitRecord.hpp"
 #include "../RayHits/Ray.cuh"
-#include "Material.hpp"
+#include "../Materials/Material.hpp"
 #include "../Hittables/Sphere.cuh"
 #include "../Hittables/Triangle.cuh"
 
@@ -33,7 +33,11 @@ namespace Raytracer{
 
 
             __device__  Raytracer::HitRecord rayCollide(const Raytracer::Ray ray) const;
-            __device__ glm::vec3 getShapeNormal(const float distance, const Raytracer::Ray& ray) const;
+            __device__ glm::vec3 getShapeNormal(
+                const float distance,
+                const Raytracer::Ray& ray,
+                const glm::vec3& barycentric
+            ) const;
 
         private:
     };

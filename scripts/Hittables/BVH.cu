@@ -5,6 +5,7 @@
 #include <vector>
 #include <stack>
 #include <cstdio>
+#include "../headers/Materials/UVSampler.cuh"
 #include "../headers/Hittables/BVH.cuh"
 #include "../headers/Hittables/AABB.cuh"
 
@@ -90,7 +91,7 @@ __device__ Raytracer::HitRecord BVH::trace(
 
     stack[stackPtr++] = 0;
 
-    Raytracer::HitRecord closestRecord;
+    Raytracer::HitRecord closestRecord{};
     int closestShapeIndex = -1;
 
     closestRecord.hitDistance = INFINITY;
@@ -111,6 +112,10 @@ __device__ Raytracer::HitRecord BVH::trace(
             if(record.hitDistance < 0.0f) continue;
 
             if(record.hitDistance < closestRecord.hitDistance){
+                if(record.hasBarycentrics){
+                    Raytracer::Triangle tri = shapeHit.shape.triangle;
+                    record.uv = sampleUV(record.barycentric, tri.uv1, tri.uv2, tri.uv3);
+                }
                 closestShapeIndex = root.shapeIndex;
                 closestRecord = record;
                 closestRecord.matIndex = shapeHit.materialIndex;
@@ -124,7 +129,11 @@ __device__ Raytracer::HitRecord BVH::trace(
     }
 
     if(closestRecord.hitDistance < INFINITY){
-        closestRecord.normal = primitives[closestShapeIndex].getShapeNormal(closestRecord.hitDistance, ray);
+        closestRecord.normal = primitives[closestShapeIndex].getShapeNormal(
+            closestRecord.hitDistance,
+            ray,
+            closestRecord.barycentric
+        );
     }
     else{
         closestRecord.hitDistance = -1.0f;

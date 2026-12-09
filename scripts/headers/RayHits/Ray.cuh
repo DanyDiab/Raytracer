@@ -5,7 +5,7 @@
 #include <glm/geometric.hpp>
 #include <glm/vec4.hpp>
 #include "../Camera/CameraRayGenerationInfo.hpp"
-#include "Material.hpp"
+#include "../Materials/Material.hpp"
 
 
 namespace Raytracer{

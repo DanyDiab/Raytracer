@@ -1,7 +1,6 @@
 [Mm]odels/
 [Bb]uild/
-[Bb]uild-debug/
-[Bb]uild-estimator/
+[Bb]uild-*/
 img.*
 [Ff]rames/
 *.mp4
