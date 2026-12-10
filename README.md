@@ -18,6 +18,9 @@ I have some long terms goals for this project (If you interested in learning abo
 - Vulkan Capabilities
 - MORE Scene Tools
 - Proper clear coat material support
+- More in-depth performance testing
+- Heat map visualization
+- BVH visualization
 - Optimzatizations are NEEDED with a goal of realtime
 - Denoising | Upsampling
 
