@@ -11,11 +11,23 @@ set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 
+option(BUILD_TESTING "Build and register Raytracer tests" OFF)
+include(CTest)
 
 find_package(glfw3 3.3.10 REQUIRED)
 find_package(CUDAToolkit REQUIRED)
 
 include(FetchContent)
+
+if(BUILD_TESTING)
+    FetchContent_Declare(
+        googletest
+        GIT_REPOSITORY https://github.com/google/googletest.git
+        GIT_TAG v1.15.2
+    )
+    FetchContent_MakeAvailable(googletest)
+endif()
+
 FetchContent_Declare(
     fastgltf
     GIT_REPOSITORY https://github.com/spnda/fastgltf.git
@@ -102,6 +114,38 @@ target_compile_options(RaytracerCore PRIVATE
     -g
 )
 target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf)
+
+if(BUILD_TESTING)
+    add_library(RaytracerCudaTestHelper STATIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/CudaTestHelper.cu"
+    )
+    target_link_libraries(RaytracerCudaTestHelper PUBLIC RaytracerCore CUDA::cudart)
+    set_target_properties(RaytracerCudaTestHelper PROPERTIES
+        CUDA_SEPARABLE_COMPILATION ON
+    )
+
+    include(GoogleTest)
+
+    add_executable(RaytracerHostCorrectnessTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/host/AabbBoundsTests.cpp"
+    )
+    target_link_libraries(RaytracerHostCorrectnessTests
+        PRIVATE GTest::gtest_main RaytracerCore
+    )
+    gtest_discover_tests(RaytracerHostCorrectnessTests
+        PROPERTIES LABELS "correctness;host"
+    )
+
+    add_executable(RaytracerCudaCorrectnessTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/GeometryAndBvhTests.cpp"
+    )
+    target_link_libraries(RaytracerCudaCorrectnessTests
+        PRIVATE GTest::gtest_main RaytracerCudaTestHelper
+    )
+    gtest_discover_tests(RaytracerCudaCorrectnessTests
+        PROPERTIES LABELS "correctness;cuda"
+    )
+endif()
 
 add_executable(Raytracer
     "${SCRIPTSDIR}/Main.cpp"

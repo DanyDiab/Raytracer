@@ -75,6 +75,10 @@ void BVH::BVH::constructBVHRecur(int nodeIndex, std::vector<Raytracer::Hittable>
 
 
 BVH::BVH::BVH(std::vector<Raytracer::Hittable> shapes){
+    if(shapes.empty()){
+        return;
+    }
+
     nodes.resize(1);
     constructBVHRecur(0, shapes);
 }
@@ -85,6 +89,13 @@ __device__ Raytracer::HitRecord BVH::trace(
     const BVHNode* nodes,
     const Raytracer::Hittable* primitives,
     const Raytracer::Material* matTable){
+
+    if(nodes == nullptr || primitives == nullptr){
+        Raytracer::HitRecord miss{};
+        miss.hitDistance = -1.0f;
+        miss.matIndex = -1;
+        return miss;
+    }
 
     int stack[64];
     int stackPtr = 0;

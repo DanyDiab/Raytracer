@@ -8,6 +8,7 @@ This is a path tracing engine built in C++ with CUDA, it has support for the fol
 - Obj Reader and Gltf Readers
 - Some Command Line Flags: `-dn` debug normals, `-pro` progress output, `-perf` performance metrics
 - A Scene Cost Estimator which estimates the cost of a scene at different SPP (Samples Per Pixel)
+- A correctness testing suite with host-side and CUDA-backed tests using GoogleTest and CTest
 
 This is my passion project that is currently in development (when I have time)
 
@@ -16,9 +17,8 @@ I have some long terms goals for this project (If you interested in learning abo
 ## In Progress | Whats next
 - Vulkan Capabilities
 - MORE Scene Tools
-- Texture Sampling
+- Proper clear coat material support
 - Optimzatizations are NEEDED with a goal of realtime
-- Anti-Aliasing HOLY SHIT WE NEED IT XD
 - Denoising | Upsampling
 
 ## Examples
@@ -26,6 +26,10 @@ I have some long terms goals for this project (If you interested in learning abo
 These are some renders from my project, I plan on adding more here later when things are more fleshed out:
 
 Note that the gifs in here were rendered as a series of frames, then converted to mp4 using `ffmpeg`, then converted to gifs using external tools.
+
+Delorean:
+
+![Delorean](outputs/Delorean.png)
 
 Glass ball:
 

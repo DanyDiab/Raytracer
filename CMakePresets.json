@@ -24,6 +24,15 @@
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
+    },
+    {
+      "name": "testing",
+      "binaryDir": "${sourceDir}/build-testing",
+      "cacheVariables": {
+        "BUILD_TESTING": "ON",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -39,6 +48,19 @@
       "name": "estimator",
       "configurePreset": "estimator",
       "targets": ["SceneEstimator"]
+    },
+    {
+      "name": "testing",
+      "configurePreset": "testing"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "testing",
+      "configurePreset": "testing",
+      "output": {
+        "outputOnFailure": true
+      }
     }
   ]
 }
