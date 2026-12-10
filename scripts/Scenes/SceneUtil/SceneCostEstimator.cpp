@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
-constexpr int SAMPLES = 10;
-constexpr int FPS = 60;
+constexpr int SAMPLES = 15;
+constexpr int FPS = 30;
 
 
 enum TIMESIZE{

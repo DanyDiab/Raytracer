@@ -6,11 +6,14 @@
 #include "../headers/Scenes/Instances/CornellBoxTestScene.hpp"
 #include "../headers/Scenes/Instances/ModelCornellBoxScene.hpp"
 #include "../headers/Scenes/Instances/StandaloneModelScene.hpp"
+#include "../headers/Scenes/Instances/LiminalJumpScareScene.hpp"
+#include "../headers/Scenes/Instances/InterrogationRoomScene.hpp"
 
 #include "../headers/Hittables/Hittable.cuh"
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
+#include <cmath>
 #include <stdexcept>
 #include <vector>
 
@@ -36,6 +39,12 @@ Scenes::SceneInfo Scenes::LoadScene(SceneList scene){
             break;
         case STANDALONEMODEL:
             return LoadStandaloneModelScene();
+            break;
+        case LIMINALJUMPSCARE:
+            return LoadLiminalJumpScareScene();
+            break;
+        case INTERROGATIONROOM:
+            return LoadInterrogationRoomScene();
             break;
         default:
             throw std::invalid_argument("Unknown scene type");
@@ -72,6 +81,39 @@ void Scenes::advanceSceneFrame(Scenes::SceneList scene, SceneInfo& sceneInfo, fl
             break;
         }
         case STANDALONEMODEL:
+            if (sceneInfo.cameraOrbitEnabled) {
+                sceneInfo.cameraOrbitAngleRadians += glm::radians(
+                    sceneInfo.cameraOrbitDegreesPerSecond * dt
+                );
+
+                const glm::vec3 cameraPosition =
+                    sceneInfo.cameraOrbitTarget
+                    + glm::vec3(
+                        sceneInfo.cameraOrbitRadius
+                            * std::sin(sceneInfo.cameraOrbitAngleRadians),
+                        sceneInfo.cameraOrbitHeight,
+                        sceneInfo.cameraOrbitRadius
+                            * std::cos(sceneInfo.cameraOrbitAngleRadians)
+                    );
+                const glm::vec3 direction =
+                    sceneInfo.cameraOrbitLookTarget - cameraPosition;
+                const float horizontalLength = std::sqrt(
+                    direction.x * direction.x + direction.z * direction.z
+                );
+                const float pitch = std::atan2(-direction.y, horizontalLength);
+                const float yaw = std::atan2(direction.x, direction.z);
+
+                sceneInfo.camera = Camera(
+                    sceneInfo.viewport,
+                    sceneInfo.camera.camInfo,
+                    cameraPosition,
+                    glm::quat(glm::vec3(pitch, yaw, 0.0f))
+                );
+            }
+            break;
+        case LIMINALJUMPSCARE:
+            break;
+        case INTERROGATIONROOM:
             break;
     }
 }

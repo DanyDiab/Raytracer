@@ -426,7 +426,6 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
     float bot = transform.position.y - (height / 2.0f);
     BVH::BVH bvh = BVH::BVH(sceneInfo.primitives.shapeList);
 
-
     timer.addMarker("INIT GPU MEMORY");
     GPUMemory GPUmemory =
         initGPUMemory(width, height, bvh, sceneInfo.primitives);
@@ -474,8 +473,6 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
 
         timer.addMarker("Render Pass");
     }
-
-
 
     int threads = 256;
     int blocks = (numRays + threads - 1) / threads;

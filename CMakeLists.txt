@@ -53,6 +53,8 @@ set(RAYTRACER_CORE_SOURCES
     "${SCRIPTSDIR}/Scenes/Instances/CornellBoxTestScene.cpp"
     "${SCRIPTSDIR}/Scenes/Instances/ModelCornellBoxScene.cpp"
     "${SCRIPTSDIR}/Scenes/Instances/StandaloneModelScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/LiminalJumpScareScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/InterrogationRoomScene.cpp"
     "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
     "${SCRIPTSDIR}/Scenes/SceneUtil/SceneCostEstimator.cpp"
 

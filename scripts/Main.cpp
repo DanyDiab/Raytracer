@@ -16,17 +16,20 @@
 constexpr int numFrames = 1;
 constexpr int framesPerSecond = 30;
 
-const std::string frameDir = "./Frames/";
+const std::string frameDir = "./Frames/InterrogationRoom/";
 
 void renderFrames(int argc, char** argv){
     int renderingFlags = Flags::ProcessFlags(argc, argv);
 
-    Scenes::SceneList sceneToLoad = Scenes::SceneList::STANDALONEMODEL;
+    Scenes::SceneList sceneToLoad = Scenes::SceneList::INTERROGATIONROOM;
     Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
 
     for(int i = 0; i < numFrames; i++){
 
         std::vector<glm::vec3> colors = sceneInfo.camera.Render(sceneInfo, renderingFlags);
+        for (glm::vec3& color : colors) {
+            color *= sceneInfo.exposure;
+        }
 
         std::string frameFileName = std::format("{}{:03}.ppm", frameDir, i);
         FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName);
@@ -42,7 +45,7 @@ int main(int argc, char** argv){
         std::cerr << "Something went wrong while making the window\n";
     }
 
-    std::filesystem::create_directory(frameDir);
+    std::filesystem::create_directories(frameDir);
 
     renderFrames(argc, argv);
 

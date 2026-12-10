@@ -8,6 +8,7 @@
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
+#include <cmath>
 #include <iostream>
 #include <limits>
 #include <utility>
@@ -94,42 +95,12 @@ void AppendModel(
     }
 }
 
-void AddCeilingLight(
-    Scenes::ScenePrimitives& scene,
-    const glm::vec3& center,
-    const glm::vec2& halfSize,
-    std::uint16_t materialIndex
-) {
-    const glm::vec3 a(center.x - halfSize.x, center.y, center.z - halfSize.y);
-    const glm::vec3 b(center.x + halfSize.x, center.y, center.z - halfSize.y);
-    const glm::vec3 c(center.x + halfSize.x, center.y, center.z + halfSize.y);
-    const glm::vec3 d(center.x - halfSize.x, center.y, center.z + halfSize.y);
-
-    Raytracer::Triangle first{};
-    first.p1 = a;
-    first.p2 = b;
-    first.p3 = c;
-
-    Raytracer::Triangle second{};
-    second.p1 = a;
-    second.p2 = c;
-    second.p3 = d;
-
-    Raytracer::Hittable firstLight(first);
-    firstLight.materialIndex = materialIndex;
-    scene.shapeList.push_back(firstLight);
-
-    Raytracer::Hittable secondLight(second);
-    secondLight.materialIndex = materialIndex;
-    scene.shapeList.push_back(secondLight);
-}
-
 }
 
 Scenes::SceneInfo LoadStandaloneModelScene() {
     constexpr int width = 960;
     constexpr int height = 540;
-    constexpr float fieldOfView = 50.0f;
+    constexpr float fieldOfView = 65.0f;
     constexpr float warehouseScale = 0.01f;
 
     const ViewportInfo viewport{
@@ -145,7 +116,7 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         .fov = fieldOfView
     };
     cameraInfo.quality = {
-        .SamplesPerPixel = 100,
+        .SamplesPerPixel = 10,
         .maxNumBounces = 16
     };
 
@@ -195,29 +166,9 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         deloreanRotation
     );
 
-    // The warehouse asset has no practical indoor lighting, so add soft,
-    // warm ceiling panels above the ring for indirect illumination.
-    const std::uint16_t ceilingLightMaterial = primitives.addMaterial({
-        .albedo = glm::vec3(1.0f),
-        .roughness = 1.0f,
-        .emittedColor = glm::vec3(3.0f, 2.6f, 2.1f),
-    });
-    AddCeilingLight(
-        primitives,
-        glm::vec3(ringCenter.x - 1.25f, 3.75f, ringCenter.z),
-        glm::vec2(1.15f, 2.4f),
-        ceilingLightMaterial
-    );
-    AddCeilingLight(
-        primitives,
-        glm::vec3(ringCenter.x + 1.25f, 3.75f, ringCenter.z),
-        glm::vec2(1.15f, 2.4f),
-        ceilingLightMaterial
-    );
-
     Raytracer::Hittable mirrorSphere(Raytracer::Sphere{
-        .radius = 0.7f,
-        .position = glm::vec3(-6.0f, 2.3f, -8.0f)
+        .radius = 0.49f,
+        .position = glm::vec3(-6.0f, 0.61f, -8.0f)
     });
     mirrorSphere.materialIndex = primitives.addMaterial({
         .albedo = glm::vec3(1.0f),
@@ -226,39 +177,50 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     });
     primitives.shapeList.push_back(mirrorSphere);
 
-    Raytracer::Hittable redLightSphere(Raytracer::Sphere{
-        .radius = 0.45f,
-        .position = glm::vec3(-0.5f, 2.5f, -9.0f)
-    });
-    redLightSphere.materialIndex = primitives.addMaterial({
-        .albedo = glm::vec3(1.0f, 0.03f, 0.02f),
-        .roughness = 1.0f,
-        .emittedColor = glm::vec3(4.0f, 0.02f, 0.01f),
-    });
-    primitives.shapeList.push_back(redLightSphere);
-
-    Raytracer::Hittable backFillLightSphere(Raytracer::Sphere{
-        .radius = 1.0f,
-        .position = glm::vec3(-7.0f, 2.8f, -1.5f)
-    });
-    backFillLightSphere.materialIndex = primitives.addMaterial({
-        .albedo = glm::vec3(1.0f),
-        .roughness = 1.0f,
-        .emittedColor = glm::vec3(5.0f, 4.5f, 3.8f),
-    });
-    primitives.shapeList.push_back(backFillLightSphere);
-
-    const glm::vec3 cameraPosition = ringCenter + glm::vec3(0.0f, 2.4f, 7.0f);
+    const glm::vec3 cameraOrbitTarget(
+        ringCenter.x - 0.8f,
+        ringCenter.y + 0.85f,
+        ringCenter.z + 0.7f
+    );
+    const glm::vec3 cameraOrbitLookTarget(
+        ringCenter.x - 0.8f,
+        ringCenter.y + 0.85f,
+        ringCenter.z
+    );
+    constexpr float cameraOrbitRadius = 4.0f;
+    constexpr float cameraOrbitHeight = 1.6f;
+    constexpr float cameraOrbitDegreesPerSecond = 180.0f;
+    const glm::vec3 cameraPosition = cameraOrbitTarget
+        + glm::vec3(0.0f, cameraOrbitHeight, cameraOrbitRadius);
+    const glm::vec3 cameraDirection = cameraOrbitLookTarget - cameraPosition;
     Camera camera(
         viewport,
         cameraInfo,
         cameraPosition,
-        glm::quat(glm::vec3(glm::radians(13.0f), glm::radians(180.0f), 0.0f))
+        glm::quat(glm::vec3(
+            std::atan2(
+                -cameraDirection.y,
+                std::sqrt(
+                    cameraDirection.x * cameraDirection.x
+                    + cameraDirection.z * cameraDirection.z
+                )
+            ),
+            glm::radians(180.0f),
+            0.0f
+        ))
     );
 
     return Scenes::SceneInfo{
         .primitives = std::move(primitives),
         .viewport = viewport,
-        .camera = camera
+        .camera = camera,
+        .cameraOrbitEnabled = true,
+        .cameraOrbitTarget = cameraOrbitTarget,
+        .cameraOrbitLookTarget = cameraOrbitLookTarget,
+        .cameraOrbitRadius = cameraOrbitRadius,
+        .cameraOrbitHeight = cameraOrbitHeight,
+        .cameraOrbitAngleRadians = 0.0f,
+        .cameraOrbitDegreesPerSecond = cameraOrbitDegreesPerSecond,
+        .exposure = 1.0f,
     };
 }

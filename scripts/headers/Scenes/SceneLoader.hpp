@@ -14,7 +14,9 @@ namespace Scenes{
         BUNNYROTATE,
         CORNELLBOXTEST,
         MODELCORNELLBOX,
-        STANDALONEMODEL
+        STANDALONEMODEL,
+        LIMINALJUMPSCARE,
+        INTERROGATIONROOM
     };
 
     SceneInfo LoadScene(SceneList scene);
