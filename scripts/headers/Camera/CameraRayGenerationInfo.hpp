@@ -12,6 +12,7 @@ struct CameraRayGenerationInfo{
     float botOffset;
     int width;
     int height;
+    bool useJitter = true;
 
     CamInfo camInfo;
 };

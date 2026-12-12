@@ -49,7 +49,8 @@ __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hi
 
 __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGenerationInfo camInfo, double currTime, int index, curandState_t* prngState){
 
-    glm::vec3 deviation = PRNG::randomUnitVec(prngState);
+    const float jitterScale = camInfo.useJitter ? 1.0f : 0.0f;
+    glm::vec3 deviation = PRNG::randomUnitVec(prngState) * jitterScale;
 
     int rasterX = index % camInfo.width;
     int rasterY = index / camInfo.width;

@@ -1,5 +1,6 @@
 #include "CudaTestHelper.cuh"
 
+#include "Ray.cuh"
 #include "UVSampler.cuh"
 
 #include <cuda_runtime.h>
@@ -95,6 +96,16 @@ __global__ void BvhTraceKernel(
     Raytracer::HitRecord* result
 ) {
     *result = BVH::trace(ray, nodes, primitives, materials);
+}
+
+__global__ void CameraRayKernel(
+    CameraRayGenerationInfo camInfo,
+    int index,
+    Raytracer::Ray* result
+) {
+    curandState_t state;
+    curand_init(0, static_cast<unsigned long long>(index), 0, &state);
+    *result = Raytracer::generateRayWithDeviation(camInfo, 0.0, index, &state);
 }
 
 __global__ void BruteForceTraceKernel(
@@ -220,6 +231,16 @@ Raytracer::HitRecord TraceBvh(
     finishKernel();
 
     Raytracer::HitRecord result{};
+    deviceResult.copyToHost(&result, 1);
+    return result;
+}
+
+Raytracer::Ray CameraRayForPixel(const CameraRayGenerationInfo& camInfo, int index) {
+    DeviceBuffer<Raytracer::Ray> deviceResult(1);
+    CameraRayKernel<<<1, 1>>>(camInfo, index, deviceResult.get());
+    finishKernel();
+
+    Raytracer::Ray result{};
     deviceResult.copyToHost(&result, 1);
     return result;
 }

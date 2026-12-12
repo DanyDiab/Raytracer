@@ -39,6 +39,12 @@ The first four implementation steps are in place:
 - CUDA test helpers wrap the device AABB, triangle, sphere, BVH, and brute-force intersection functions. `DeviceAvailable()` lets CUDA tests skip when no runtime device is available.
 - Host and CUDA correctness targets are registered with CTest labels `correctness;host` and `correctness;cuda`.
 - The initial deterministic AABB, triangle, and BVH-vs-brute-force tests are implemented. The empty-BVH case also required making BVH construction and traversal handle empty input safely.
+- Direct sphere intersection tests are implemented in `Correctness/cuda/SphereIntersectionTests.cpp`: outside, inside, tangent, miss, away-facing, direction-length invariance, and translated-center cases.
+- Transform tests are implemented in `Correctness/host/TransformTests.cpp`. They bake geometry through `Mesh::addMeshToScene` and cover translation, rotation, uniform and non-uniform scale, normal handling (inverse-transpose), and baked bounds. Spheres have no transform field, so sphere rotation and non-uniform scale are not tested.
+- Mutation checks were run against the transform, sphere, AABB, and mesh code. Each injected bug was caught by its target test, except one sphere mutant (removing the `discriminant < 0` guard) that is behaviorally equivalent because NaN propagation still yields a miss.
+- Camera-ray jitter seam: `CameraRayGenerationInfo` has `bool useJitter = true`. `generateRayWithDeviation` scales the random deviation by `useJitter ? 1.0f : 0.0f`, so the PRNG is still advanced and the normal render path is unchanged. `CudaTestHelper` provides `CameraRayForPixel(camInfo, index)` to run the real function from a test. No camera tests exist yet.
+- Current status: 30 correctness tests (8 host, 22 CUDA), all passing on a machine with a CUDA device. The seeded render path (`Camera::Render(..., seed)`) is verified to reach `PRNG::initRandStates`; `currTime` is not the RNG seed.
+- The release `Raytracer` build succeeds with the jitter change. A full default render is too slow for a quick check (1200×600, 10 spp, 16 bounces); the render-progress (`-pro`) run still needs to be confirmed manually.
 
 Device-level correctness tests require a CUDA-capable test environment. Keep host-only tests, such as scene/resource loading checks, runnable independently where practical.
 
@@ -66,7 +72,7 @@ To list registered tests:
 ctest --test-dir build-testing -N
 ```
 
-The current suite contains one host test and fifteen CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. Performance tests are still deferred.
+The current suite contains 30 tests: eight host tests and 22 CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. Performance tests are still deferred.
 
 ### Adding tests
 
@@ -124,12 +130,17 @@ Suggested implementation order: primitives/AABBs, BVH-versus-brute-force, scene/
 
 ### Remaining correctness coverage
 
-The following inventory is planned but not yet implemented:
+Done: direct sphere intersection cases and transform coverage (see the implementation status above).
 
-- Direct sphere intersection cases; transform and camera-ray coverage.
-- OBJ/glTF/GLB importer fixtures, resource-index invariants, model-combination checks, and registered-scene smoke tests.
-- Deterministic material/texture checks. Tiny render regressions, stochastic material tests, and golden-image tests should wait until RNG seeds and render settings are controllable.
-- Animation and frame-advancement tests remain deferred until the animation system is more standardized.
+Next, in order:
+
+1. **Camera rays (in progress).** Write perspective and orthographic camera-ray tests using `CameraRayForPixel` with `useJitter = false` for exact pixel-center checks: center, corner, and off-center rays; origins and directions; normalized and orthogonal camera basis; FOV and aspect behavior. Parameterize over both projection types. Then add one or two seeded tests on the normal jittered path, checking the deviation stays within the ±1 pixel envelope. Run mutation checks on these tests as well.
+2. **OBJ/glTF/GLB importer fixtures.** Tiny, self-contained fixtures under `Correctness/fixtures/`. Verify primitive counts, finite positions and normals, node transforms, triangle list/strip/fan conversion, and that malformed or missing files fail safely with useful errors.
+3. **Resource and scene invariants.** Every primitive material index, texture index, and image index is valid; decoded image dimensions are valid; combining two models remaps materials, textures, and images without cross-linking.
+4. **Registered-scene smoke tests.** Each registered scene loads, has valid camera settings, and produces the expected shape count.
+5. **Deterministic material and texture checks.** UV samples at known coordinates; emission factors scale emitted radiance; diffuse, metallic, and dielectric behavior with fixed seeds.
+6. **Tiny render regressions and golden images.** Only after the render settings are confirmed controllable for a small deterministic render. Use tolerances, not exact float equality.
+7. **Animation and frame-advancement tests.** Still deferred until the animation system is standardized.
 
 ## Performance (deferred)
 

@@ -128,6 +128,7 @@ if(BUILD_TESTING)
 
     add_executable(RaytracerHostCorrectnessTests
         "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/host/AabbBoundsTests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/host/TransformTests.cpp"
     )
     target_link_libraries(RaytracerHostCorrectnessTests
         PRIVATE GTest::gtest_main RaytracerCore
@@ -138,6 +139,7 @@ if(BUILD_TESTING)
 
     add_executable(RaytracerCudaCorrectnessTests
         "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/GeometryAndBvhTests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/SphereIntersectionTests.cpp"
     )
     target_link_libraries(RaytracerCudaCorrectnessTests
         PRIVATE GTest::gtest_main RaytracerCudaTestHelper

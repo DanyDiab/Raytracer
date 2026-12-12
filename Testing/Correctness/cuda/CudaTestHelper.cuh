@@ -2,8 +2,11 @@
 
 #include "AABB.cuh"
 #include "BVH.cuh"
+#include "CameraRayGenerationInfo.hpp"
 #include "Sphere.cuh"
 #include "Triangle.cuh"
+
+#include <curand_kernel.h>
 
 #include <vector>
 
@@ -31,5 +34,7 @@ Raytracer::HitRecord TraceBruteForce(
     const std::vector<Raytracer::Hittable>& primitives,
     const Raytracer::Ray& ray
 );
+
+Raytracer::Ray CameraRayForPixel(const CameraRayGenerationInfo& camInfo, int index);
 
 } // namespace Testing::CudaTest
