@@ -1,14 +1,16 @@
 #pragma once
 
-#include <cuda_runtime.h>
 #include "../RayHits/HitRecord.hpp"
 #include "../RayHits/Ray.cuh"
 #include "../Util/Transform.hpp"
+#include "../Hittables/Hittable.cuh"
+#include "CamInfo.hpp"
+
+#include <cuda_runtime.h>
 #include <glm/vec3.hpp>
 #include <memory>
 #include <vector>
-#include "../Hittables/Hittable.cuh"
-#include "CamInfo.hpp"
+#include <optional>
 
 namespace Scenes{
     struct SceneInfo;
@@ -31,7 +33,11 @@ class Camera{
         glm::vec3 viewportPos;
         CamInfo camInfo;
 
-        std::vector<glm::vec3> Render(Scenes::SceneInfo& sceneInfo, int renderingFlags);
+        std::vector<glm::vec3> Render(
+            Scenes::SceneInfo& sceneInfo,
+            int renderingFlags,
+            std::optional<unsigned long long> seed = std::nullopt
+        );
 
     private:
         Raytracer::Transform transform;

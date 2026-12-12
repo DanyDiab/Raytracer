@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <cuda_device_runtime_api.h>
 #include <cuda_runtime.h>
 
@@ -30,7 +31,9 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <vector>
+
 
 #include <chrono>
 #include <device_launch_parameters.h>
@@ -216,7 +219,8 @@ GPUMemory initGPUMemory(
     int width,
     int height,
     BVH::BVH bvh,
-    const Scenes::ScenePrimitives& scenePrimitives
+    const Scenes::ScenePrimitives& scenePrimitives,
+    std::optional<unsigned long long> seed = std::nullopt
 ) {
     int numPixels = height * width;
 
@@ -225,22 +229,6 @@ GPUMemory initGPUMemory(
 
     cudaMalloc(&colors,colorBytes);
     cudaMemset(colors, 0, colorBytes);
-
-    curandState_t* prngStates;
-
-    int stateBytes = sizeof(curandState_t) * numPixels;
-
-    cudaMalloc(&prngStates, stateBytes);
-    cudaMemset(prngStates, 0, stateBytes);
-
-    auto now = std::chrono::system_clock::now();
-    auto epoch = now.time_since_epoch();
-    unsigned long long currTime =
-        std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
-
-    int threads = 256;
-    int blocks = (numPixels + threads - 1) / threads;
-
     int numNodes = bvh.nodes.size();
     BVH::BVHNode* nodes;
 
@@ -354,7 +342,25 @@ GPUMemory initGPUMemory(
 
     UploadTextureHandleTable(memory, textureHandles);
 
-    PRNG::initRandStates<<<blocks, threads>>>(currTime, prngStates, numPixels);
+
+    curandState_t* prngStates;
+
+    int stateBytes = sizeof(curandState_t) * numPixels;
+
+    cudaMalloc(&prngStates, stateBytes);
+    cudaMemset(prngStates, 0, stateBytes);
+
+    auto now = std::chrono::system_clock::now();
+    auto epoch = now.time_since_epoch();
+    unsigned long long seedToSet = seed.has_value() ?
+        seed.value() :
+        std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
+
+    int threads = 256;
+    int blocks = (numPixels + threads - 1) / threads;
+
+
+    PRNG::initRandStates<<<blocks, threads>>>(seedToSet, prngStates, numPixels);
 
     memory.colors = colors;
     memory.prngStates = prngStates;
@@ -408,7 +414,11 @@ void launchRenderPass(
     );
 }
 
-std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
+std::vector<glm::vec3> Camera::Render(
+    Scenes::SceneInfo& sceneInfo,
+    int flags,
+    std::optional<unsigned long long> seed
+){
     bool timerEnabled = flags & Flags::RenderFlags::Performance;
 
     cudaStream_t stream;
@@ -427,8 +437,7 @@ std::vector<glm::vec3> Camera::Render(Scenes::SceneInfo& sceneInfo, int flags){
     BVH::BVH bvh = BVH::BVH(sceneInfo.primitives.shapeList);
 
     timer.addMarker("INIT GPU MEMORY");
-    GPUMemory GPUmemory =
-        initGPUMemory(width, height, bvh, sceneInfo.primitives);
+    GPUMemory GPUmemory = initGPUMemory(width, height, bvh, sceneInfo.primitives, seed);
     timer.addMarker("INIT GPU MEMORY");
     CameraRayGenerationInfo camInfo;
 

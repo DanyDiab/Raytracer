@@ -5,21 +5,25 @@
 #include "../headers/Util/PRNG.cuh"
 
 
-__device__ void initRandState(int index, unsigned long long currTime, curandState_t* currState) {
+__device__ void initRandState(int index, unsigned long long seed, curandState_t* currState) {
 
     if (currState == nullptr) {
         return;
     }
 
-    curand_init(currTime, static_cast<unsigned long long>(index), 0, currState);
+    curand_init(seed, static_cast<unsigned long long>(index), 0, currState);
 }
 
-__global__ void PRNG::initRandStates(unsigned long long currTime, curandState_t* currStates, int numStates){
+__global__ void PRNG::initRandStates(
+    unsigned long long seed,
+    curandState_t* currStates,
+    int numStates
+){
     int index = threadIdx.x + (blockDim.x * blockIdx.x);
 
 	if(index < numStates){
 		curandState_t* currState = &currStates[index];
-		initRandState(index, currTime,currState);
+		initRandState(index, seed, currState);
 	}
 }
 
