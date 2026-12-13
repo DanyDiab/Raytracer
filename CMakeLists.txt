@@ -7,7 +7,7 @@ project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 set(CMAKE_CUDA_ARCHITECTURES native)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD 20)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 
@@ -71,6 +71,9 @@ set(RAYTRACER_CORE_SOURCES
     "${SCRIPTSDIR}/Scenes/SceneUtil/SceneCostEstimator.cpp"
 
     "${CAMERA_RAYS_DIR}/Camera.cu"
+    "${CAMERA_RAYS_DIR}/DebugNormalsRender.cu"
+    "${CAMERA_RAYS_DIR}/PBRRender.cu"
+    "${CAMERA_RAYS_DIR}/RenderModes.cpp"
     "${CAMERA_RAYS_DIR}/Ray.cu"
     "${CAMERA_RAYS_DIR}/RayAveraging.cu"
 

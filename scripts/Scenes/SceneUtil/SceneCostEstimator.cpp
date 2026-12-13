@@ -125,7 +125,7 @@ void SceneUtil::estimateSceneCost(Scenes::SceneList sceneToLoad, Scenes::SceneIn
 
     const auto startTime = std::chrono::steady_clock::now();
 
-    int flags = Flags::RenderFlags::Progress;
+    int flags = Flags::bitFor("-pro");
     sceneInfo.camera.Render(sceneInfo, flags);
     const auto endTime = std::chrono::steady_clock::now();
 

@@ -14,6 +14,9 @@
 #include "../headers/Camera/CameraRayGenerationInfo.hpp"
 #include "../headers/Util/RayAveraging.cuh"
 #include "../headers/Camera/RenderFlags.hpp"
+#include "../headers/Camera/RenderModes.hpp"
+#include "../headers/Camera/DebugNormalsRender.cuh"
+#include "../headers/Camera/PBRRender.cuh"
 #include "../headers/Util/GPUTimer.cuh"
 #include "../headers/Util/ProgressBar.cuh"
 #include "../headers/Scenes/SceneInfo.hpp"
@@ -61,89 +64,6 @@ Camera::Camera(ViewportInfo vi, CamInfo camInfo, glm::vec3 pos, glm::quat rot){
     this->camInfo = camInfo;
 }
 
-__device__ glm::vec3 RayHittableCollision(
-    Raytracer::Ray ray,
-    curandState_t* state,
-    glm::vec3 skyColor,
-    int index,
-    int renderingFlags,
-    CamInfo& camInfo,
-    BVH::BVHNode* nodes,
-    Raytracer::Hittable* primitives,
-    Raytracer::Material* materialTable,
-    cudaTextureObject_t* textures
-){
-
-    Raytracer::HitRecord hi = BVH::trace(ray,nodes,primitives, materialTable);
-    if(hi.hitDistance < 0.0f){
-        return skyColor;
-    }
-
-    Raytracer::Material matHit = materialTable[hi.matIndex];
-
-    if(renderingFlags & Flags::RenderFlags::DebugNormals){
-        return hi.normal * 0.5f + 0.5f;
-    }
-
-    int numBounced = 1;
-
-    glm::vec3 throughput = matHit.albedo;
-    glm::vec3 incomingLight = glm::vec3(0);
-    glm::vec3 outputtedLight = matHit.emittedColor;
-
-    // if set
-    if(matHit.baseColorTextureIndex != -1){
-        int texIndex = matHit.baseColorTextureIndex;
-        cudaTextureObject_t tex = textures[texIndex];
-
-        float4 texColor = tex2D<float4>(tex, hi.uv.x, hi.uv.y);
-
-        glm::vec3 texCVec(texColor.x,texColor.y,texColor.z);
-        throughput *= texCVec;
-    }
-    unsigned int seed = (unsigned int)index;
-
-    const int maxBounces = camInfo.quality.maxNumBounces;
-    while(numBounced < maxBounces){
-
-        glm::vec3 hitPoint = (ray.dir * hi.hitDistance) + ray.origin;
-
-
-        ray.dir = ray.determineScatterDirection(materialTable[hi.matIndex], hi.normal, state);
-
-        ray.origin = hitPoint + (ray.dir *.001f);
-
-        hi = BVH::trace(ray,nodes,primitives, materialTable);
-        if (hi.hitDistance < 0.001f) {
-            incomingLight += skyColor * throughput;
-            break;
-        }
-
-        matHit = materialTable[hi.matIndex];
-        outputtedLight += matHit.emittedColor;
-        if(renderingFlags & Flags::RenderFlags::DebugNormals){
-            incomingLight = hi.normal;
-        }
-        else{
-            incomingLight += outputtedLight * throughput;
-        }
-        glm::vec3 throughputToAdd = matHit.albedo;
-        if(matHit.baseColorTextureIndex != -1){
-            int texIndex = matHit.baseColorTextureIndex;
-            cudaTextureObject_t tex = textures[texIndex];
-
-            float4 texColor = tex2D<float4>(tex, hi.uv.x, hi.uv.y);
-
-            glm::vec3 texCVec(texColor.x,texColor.y,texColor.z);
-            throughputToAdd *= texCVec;
-        }
-        throughput *= throughputToAdd;
-        numBounced++;
-    }
-
-    return incomingLight;
-}
-
 __global__ void RenderPass(
     int numRays,
     glm::vec3* colors,
@@ -151,7 +71,7 @@ __global__ void RenderPass(
     double currTime,
     curandState_t* prngStates,
     glm::vec3 skyColor,
-    int renderingFlags,
+    RenderOptions::RenderMode mode,
     BVH::BVHNode* nodes,
     Raytracer::Hittable* primitives,
     Raytracer::Material* MaterialTable,
@@ -163,18 +83,20 @@ __global__ void RenderPass(
         curandState_t prngState = prngStates[index];
         Raytracer::Ray ray = Raytracer::generateRayWithDeviation(camInfo,currTime,index, &prngState);
 
-        glm::vec3 color = RayHittableCollision(
-            ray,
-            &prngState,
-            skyColor,
-            index,
-            renderingFlags,
-            camInfo.camInfo,
-            nodes,
-            primitives,
-            MaterialTable,
-            textures
-        );
+        glm::vec3 color;
+        switch(mode){
+            case RenderOptions::RenderMode::D_NORMALS:
+                color = DebugNormalsShade(ray, nodes, primitives, MaterialTable, skyColor);
+                break;
+            case RenderOptions::RenderMode::PBR:
+                color = PBRShade(ray, &prngState, nodes, primitives, MaterialTable, textures,
+                                 skyColor, camInfo.camInfo.quality.maxNumBounces);
+                break;
+            case RenderOptions::RenderMode::D_HEATMAP:
+            default:
+                color = skyColor;
+                break;
+        }
 
         colors[index] += color;
 
@@ -393,7 +315,7 @@ void launchRenderPass(
     CameraRayGenerationInfo camInfo,
     double currTime,
     glm::vec3 skyColor,
-    int renderingFlags,
+    RenderOptions::RenderMode mode,
     cudaStream_t stream
 ) {
     int threads = 256;
@@ -406,7 +328,7 @@ void launchRenderPass(
         currTime,
         memory.prngStates,
         skyColor,
-        renderingFlags,
+        mode,
         memory.nodes,
         memory.primitives,
         memory.materialTable,
@@ -419,7 +341,9 @@ std::vector<glm::vec3> Camera::Render(
     int flags,
     std::optional<unsigned long long> seed
 ){
-    bool timerEnabled = flags & Flags::RenderFlags::Performance;
+    bool timerEnabled = flags & Flags::bitFor("-perf");
+
+    RenderOptions::RenderMode mode = RenderOptions::GetRenderMode(flags);
 
     cudaStream_t stream;
 
@@ -457,9 +381,10 @@ std::vector<glm::vec3> Camera::Render(
 
     std::vector<progressInfo> progressData;
     const auto renderStartTime = std::chrono::steady_clock::now();
-    if (flags & Flags::Progress) {
+    if (flags & Flags::bitFor("-pro")) {
         progressData.resize(samples);
     }
+
 
 
     timer.addMarker("Render Pass");
@@ -468,9 +393,9 @@ std::vector<glm::vec3> Camera::Render(
         auto epoch = now.time_since_epoch();
         double currTime = std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
 
-        launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, flags, stream);
+        launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, mode, stream);
 
-        if(flags & Flags::Progress){
+        if(flags & Flags::bitFor("-pro")){
             progressData[i] = {
                 .percent = static_cast<float>(i + 1) / static_cast<float>(samples),
                 .samplesCompleted = i + 1,
