@@ -17,7 +17,7 @@
 #include "../headers/Camera/RenderFlags.hpp"
 #include "../headers/Camera/CameraRayGenerationInfo.hpp"
 #include "../headers/Camera/RenderModes/PBRRender.cuh"
-#include "../headers/Camera/PostProcessing.cuh"
+#include "../headers/Camera/PPFX/PostProcessing.cuh"
 #include "../headers/Camera/Camera.hpp"
 
 #include "../headers/Camera/RenderModes/RenderModes.hpp"
@@ -372,7 +372,7 @@ std::vector<glm::vec3> Camera::Render(
 ){
     bool timerEnabled = flags & Flags::bitFor("-perf");
 
-    RenderOptions::RenderMode mode = RenderOptions::GetRenderMode(flags);
+    RenderOptions::RenderMode renderingMode = RenderOptions::GetRenderMode(flags);
 
     cudaStream_t stream;
 
@@ -423,7 +423,7 @@ std::vector<glm::vec3> Camera::Render(
         auto epoch = now.time_since_epoch();
         double currTime = std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
 
-        launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, mode, stream);
+        launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, renderingMode, stream);
 
         if(flags & Flags::bitFor("-pro")){
             progressData[i] = {
@@ -438,7 +438,7 @@ std::vector<glm::vec3> Camera::Render(
         timer.addMarker("Render Pass");
     }
     timer.addMarker("Post Processing");
-    PPFX::ApplyProcessing(GPUmemory.colors, mode, numRays, stream, samples);
+    PPFX::ApplyProcessing(GPUmemory.colors, renderingMode, numRays, stream, samples);
     timer.addMarker("Post Processing");
 
     std::vector<glm::vec3> colors;

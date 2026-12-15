@@ -1,5 +1,5 @@
-#include "../headers/Camera/PostProcessing.cuh"
-#include "../headers/Util/RayAveraging.cuh"
+#include "../../headers/Camera/PPFX/PostProcessing.cuh"
+#include "../../headers/Util/RayAveraging.cuh"
 #include <glm/vec3.hpp>
 
 

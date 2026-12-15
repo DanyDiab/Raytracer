@@ -2,10 +2,8 @@
 #include "../../headers/Hittables/BVH.cuh"
 
 __device__ glm::vec3 countsToColor(BVH::BVHIntersectCount& count){
-    float k = 100000.0f;
-
     int tot = *count.AABBIntersectCount + *count.primIntersectCount;
-    return glm::vec3(tot / k);
+    return glm::vec3(tot);
 }
 
 

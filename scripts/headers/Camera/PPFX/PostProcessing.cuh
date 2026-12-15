@@ -1,6 +1,6 @@
 #pragma once
 
-#include "RenderModes/RenderModes.hpp"
+#include "../RenderModes/RenderModes.hpp"
 #include <glm/vec3.hpp>
 
 namespace PPFX{
