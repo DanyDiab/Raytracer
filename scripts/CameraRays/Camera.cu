@@ -8,7 +8,6 @@
 #include "../headers/Util/PRNG.cuh"
 #include "../headers/Util/Transform.hpp"
 #include "../headers/Util/PrintHelper.cuh"
-#include "../headers/Util/RayAveraging.cuh"
 #include "../headers/Util/GPUTimer.cuh"
 #include "../headers/Util/ProgressBar.cuh"
 
@@ -18,6 +17,7 @@
 #include "../headers/Camera/RenderFlags.hpp"
 #include "../headers/Camera/CameraRayGenerationInfo.hpp"
 #include "../headers/Camera/RenderModes/PBRRender.cuh"
+#include "../headers/Camera/PostProcessing.cuh"
 #include "../headers/Camera/Camera.hpp"
 
 #include "../headers/Camera/RenderModes/RenderModes.hpp"
@@ -99,7 +99,8 @@ __global__ void RenderPass(
 
                 break;
             case RenderOptions::RenderMode::PBR:
-                color = PBRShade(ray,
+                color = PBRShade(
+                    ray,
                     &prngState,
                     nodes,
                     primitives,
@@ -111,7 +112,8 @@ __global__ void RenderPass(
 
                 break;
             case RenderOptions::RenderMode::D_HEATMAP:
-                color = DebugHeatMapShade(ray,
+                color = DebugHeatMapShade(
+                    ray,
                     &prngState,
                     nodes,
                     primitives,
@@ -435,15 +437,9 @@ std::vector<glm::vec3> Camera::Render(
 
         timer.addMarker("Render Pass");
     }
-
-    int threads = 256;
-    int blocks = (numRays + threads - 1) / threads;
-
-    timer.addMarker("Ray Averaging");
-    AverageRayColors<<<blocks, threads, 0, stream>>>(GPUmemory.colors,numRays,samples);
-    timer.addMarker("Ray Averaging");
-
-
+    timer.addMarker("Post Processing");
+    PPFX::ApplyProcessing(GPUmemory.colors, mode, numRays, stream, samples);
+    timer.addMarker("Post Processing");
 
     std::vector<glm::vec3> colors;
     colors.resize(numRays);
