@@ -1,4 +1,5 @@
 #include "../../headers/Camera/PPFX/PostProcessing.cuh"
+#include "../../headers/Camera/PPFX/HeatMapping.cuh"
 #include "../../headers/Util/RayAveraging.cuh"
 #include <glm/vec3.hpp>
 
@@ -24,6 +25,25 @@ void PPFX::ApplyProcessing(
         };
 
         case RenderOptions::RenderMode::D_HEATMAP:{
+            PPFX::HeatMap::MinMax* minMax = nullptr;
+            cudaError_t status = cudaMalloc(&minMax, sizeof(PPFX::HeatMap::MinMax));
+            if (status != cudaSuccess) {
+                break;
+            }
+
+            PPFX::HeatMap::initializeMinMax<<<1, 1, 0, stream>>>(minMax);
+            PPFX::HeatMap::findMinMax<<<blocks, threads, 0, stream>>>(
+                pixels,
+                numRays,
+                minMax
+            );
+            PPFX::HeatMap::remapToHeat<<<blocks, threads, 0, stream>>>(
+                pixels,
+                numRays,
+                minMax
+            );
+
+            cudaFree(minMax);
             break;
         }
 

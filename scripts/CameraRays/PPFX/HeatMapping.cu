@@ -1,77 +1,112 @@
 #include "../../headers/Camera/PPFX/HeatMapping.cuh"
 
-#include <glm/common.hpp>
-#include <glm/ext/quaternion_common.hpp>
-#include <glm/ext/vector_float3.hpp>
-#include <glm/vec3.hpp>
-#include <vector>
+#include <climits>
+#include <cmath>
 
-struct MinMax {
-    int min;
-    int max;
+// Black -> Blue -> BlueGreen -> Green -> Yellow -> Red -> Purple -> White
+__device__ __constant__ float binChannels[8][3] = {
+    {0, 0, 0},
+    {0, 0, 255},
+    {0, 255, 255},
+    {0, 255, 0},
+    {255, 255, 0},
+    {255, 0, 0},
+    {255, 0, 255},
+    {255, 255, 255}
 };
 
+namespace {
+    __device__ glm::vec3 binPercentToColor(
+        int currBin,
+        float percentFromBinBoundary,
+        float binWidth
+    ) {
+        int prevBin = currBin - 1;
+        if (prevBin < 0) prevBin = 0;
 
-MinMax findMinMax(glm::vec3* pixels, int numPixels){
-    int min, max = 0;
+        glm::vec3 currColor(
+            binChannels[prevBin][0],
+            binChannels[prevBin][1],
+            binChannels[prevBin][2]
+        );
+        glm::vec3 nextColor(
+            binChannels[currBin][0],
+            binChannels[currBin][1],
+            binChannels[currBin][2]
+        );
 
-    for(int i = 0; i < numPixels; i++){
-        glm::vec3 intensity = pixels[i];
+        float t = percentFromBinBoundary / binWidth;
+        return (currColor * (1.0f - t) + nextColor * t) / 255.0f;
+    }
+}
 
-        if(intensity.r  < min) min = intensity.r;
+__global__ void PPFX::HeatMap::initializeMinMax(MinMax* minMax) {
+    if (threadIdx.x == 0 && blockIdx.x == 0) {
+        minMax->minBits = UINT_MAX;
+        minMax->maxBits = 0;
+    }
+}
 
-        if(intensity.r > max) max = intensity.r;
+__global__ void PPFX::HeatMap::findMinMax(
+    const glm::vec3* pixels,
+    int numPixels,
+    MinMax* minMax
+) {
+    int index = threadIdx.x + blockDim.x * blockIdx.x;
+    if (index >= numPixels) {
+        return;
     }
 
-    MinMax info{ min = min, max = max};
-    return info;
+    float intensity = pixels[index].r;
+    if (!isfinite(intensity) || intensity < 0.0f) {
+        return;
+    }
+
+    // These heat-map values are non-negative, so their float bit patterns
+    // have the same ordering as unsigned integers.
+    unsigned int intensityBits = __float_as_uint(intensity);
+    atomicMin(&minMax->minBits, intensityBits);
+    atomicMax(&minMax->maxBits, intensityBits);
 }
 
-glm::vec3 binPercentToColor(int currBin, float percentFromBinBoundary, float binWidth, std::vector<glm::vec3>& binChannels){
+__global__ void PPFX::HeatMap::remapToHeat(
+    glm::vec3* pixels,
+    int numPixels,
+    const MinMax* minMax
+) {
+    int index = threadIdx.x + blockDim.x * blockIdx.x;
+    if (index >= numPixels || minMax->minBits == UINT_MAX) {
+        return;
+    }
 
+    glm::vec3 curr = pixels[index];
+    if (!isfinite(curr.r) || curr.r < 0.0f) {
+        return;
+    }
 
-    float prevBin = glm::clamp(currBin - 1, 0, static_cast<int>(binChannels.size() - 1));
+    float min = __uint_as_float(minMax->minBits);
+    float max = __uint_as_float(minMax->maxBits);
 
-    glm::vec3 currColor = binChannels[prevBin];
-
-    glm::vec3 nextColor = binChannels[currBin];
-
-    float t = percentFromBinBoundary / binWidth;
-    return glm::mix(currColor, nextColor, t);
-}
-
-// Black -> Blue -> BlueGreen -> Green -> Yellow -> Red ->Purple -> White
-void PPFX::HeatMap::remapToHeat(glm::vec3* pixels, int numPixels){
-    MinMax minMax = findMinMax(pixels, numPixels);
-
-    float min = minMax.min;
-    float max = minMax.max;
-
-    std::vector<glm::vec3> binChannels = {
-        glm::vec3(0),
-        glm::vec3(0,0,255),
-        glm::vec3(0,255,255),
-        glm::vec3(0,255,0),
-        glm::vec3(255,255,0),
-        glm::vec3(255,0,0),
-        glm::vec3(255,0,255),
-        glm::vec3(255,255,255)
-    };
-
-    // we have 8 bins
-    int numBins = binChannels.size();
+    int numBins = 8;
     float binWidth = 1.0f / numBins;
 
-    for(int i = 0; i < numPixels; i++){
-        glm::vec3 curr = pixels[i];
+    float denominator = min + max;
+    float percent = denominator == 0.0f
+        ? 0.0f
+        : (curr.r + min) / denominator;
+    percent = fminf(fmaxf(percent, 0.0f), 1.0f);
 
-        float percent = (curr.r + min) / (min + max);
-
-        int binNum = glm::floor(percent / binWidth);
-
-        float binBoundary = binNum * binWidth;
-        float percentToBinBoundary = percent  - binBoundary;
-
-        pixels[i] = binPercentToColor(binNum, percentToBinBoundary, binWidth, binChannels);
+    int binNum = static_cast<int>(floorf(percent / binWidth));
+    if (binNum >= numBins) {
+        binNum = numBins - 1;
     }
+
+    float binBoundary = binNum * binWidth;
+    float percentToBinBoundary = percent - binBoundary;
+
+    pixels[index] = binPercentToColor(
+        binNum,
+        percentToBinBoundary,
+        binWidth
+    );
 }
