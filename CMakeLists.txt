@@ -43,59 +43,44 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(stb)
 
 set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
-set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
-set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
-set(MISC_DIR "${SCRIPTSDIR}/Misc")
-set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
 set(HEADERS_DIR "${SCRIPTSDIR}/headers")
-set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
+
+set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
+set(CAMERAR_RENDER_MODES_DIR "${CAMERA_RAYS_DIR}/RenderModes")
+
 set(MATERIALS_DIR "${SCRIPTSDIR}/Materials")
+set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
 
-set_source_files_properties(
-    "${MATERIALS_DIR}/UVSampler.cpp"
-    PROPERTIES LANGUAGE CUDA
+set(MISC_DIR "${SCRIPTSDIR}/Misc")
+set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
+
+set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
+set(SCENE_INSTANCES_DIR "${SCENES_DIR}/Instances")
+set(SCENEUTIL_DIR "${SCENES_DIR}/SceneUtil")
+
+set(SOURCE_DIRS
+    "${SCENE_INSTANCES_DIR}"
+    "${SCENEUTIL_DIR}"
+    "${CAMERA_RAYS_DIR}"
+    "${CAMERAR_RENDER_MODES_DIR}"
+    "${HITTABLES_DIR}"
+    "${MATERIALS_DIR}"
+    "${MISC_DIR}"
+    "${READERS_SRC_DIR}"
+    "${SCENES_DIR}"
 )
 
-set(RAYTRACER_CORE_SOURCES
-    "${SCRIPTSDIR}/Scenes/Instances/BVHTestScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/BunnyMirrorScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/BallMoveScene.cpp"
-    "${SCRIPTSDIR}/Scenes/SceneUtil/CornellBox.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/BunnyRotateScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/CornellBoxTestScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/ModelCornellBoxScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/StandaloneModelScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/LiminalJumpScareScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/InterrogationRoomScene.cpp"
-    "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
-    "${SCRIPTSDIR}/Scenes/SceneUtil/SceneCostEstimator.cpp"
+function(collect_sources OUT_VAR)
+    set(result "")
+    foreach(dir IN LISTS ARGN)
+        file(GLOB files CONFIGURE_DEPENDS "${dir}/*.cpp" "${dir}/*.cu")
+        list(APPEND result ${files})
+    endforeach()
+    set(${OUT_VAR} "${result}" PARENT_SCOPE)
+endfunction()
 
-    "${CAMERA_RAYS_DIR}/Camera.cu"
-    "${CAMERA_RAYS_DIR}/DebugNormalsRender.cu"
-    "${CAMERA_RAYS_DIR}/PBRRender.cu"
-    "${CAMERA_RAYS_DIR}/RenderModes.cpp"
-    "${CAMERA_RAYS_DIR}/Ray.cu"
-    "${CAMERA_RAYS_DIR}/RayAveraging.cu"
-
-    "${HITTABLES_DIR}/Hittable.cu"
-    "${HITTABLES_DIR}/Sphere.cu"
-    "${HITTABLES_DIR}/Triangle.cu"
-    "${HITTABLES_DIR}/Plane.cu"
-    "${HITTABLES_DIR}/Mesh.cpp"
-    "${HITTABLES_DIR}/AABB.cu"
-    "${HITTABLES_DIR}/BVH.cu"
-
-    "${MISC_DIR}/PRNG.cu"
-    "${MISC_DIR}/CPUTimer.cpp"
-    "${MISC_DIR}/GPUTimer.cu"
-
-    "${READERS_SRC_DIR}/ObjReader.cpp"
-    "${READERS_SRC_DIR}/GltfReader.cpp"
-    "${READERS_SRC_DIR}/ModelReader.cpp"
-    "${MATERIALS_DIR}/UVSampler.cpp"
-
-    "${SCENES_DIR}/SceneLoader.cpp"
-)
+collect_sources(RAYTRACER_CORE_SOURCES ${SOURCE_DIRS})
+list(REMOVE_DUPLICATES RAYTRACER_CORE_SOURCES)
 
 add_library(RaytracerCore STATIC ${RAYTRACER_CORE_SOURCES})
 set_target_properties(RaytracerCore PROPERTIES

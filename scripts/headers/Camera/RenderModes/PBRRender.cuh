@@ -4,10 +4,10 @@
 #include <cuda_runtime.h>
 #include <glm/vec3.hpp>
 
-#include "../RayHits/Ray.cuh"
-#include "../Hittables/BVH.cuh"
-#include "../Hittables/Hittable.cuh"
-#include "../Materials/Material.hpp"
+#include "../../RayHits/Ray.cuh"
+#include "../../Hittables/BVH.cuh"
+#include "../../Hittables/Hittable.cuh"
+#include "../../Materials/Material.hpp"
 
 __device__ glm::vec3 PBRShade(
     const Raytracer::Ray& ray,

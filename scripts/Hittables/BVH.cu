@@ -88,7 +88,9 @@ __device__ Raytracer::HitRecord BVH::trace(
     const Raytracer::Ray ray,
     const BVHNode* nodes,
     const Raytracer::Hittable* primitives,
-    const Raytracer::Material* matTable){
+    const Raytracer::Material* matTable,
+    BVHIntersectCount* count
+){
 
     if(nodes == nullptr || primitives == nullptr){
         Raytracer::HitRecord miss{};
@@ -109,7 +111,7 @@ __device__ Raytracer::HitRecord BVH::trace(
 
     while(stackPtr > 0){
         const BVHNode& root = nodes[stack[--stackPtr]];
-
+        if(count && count->AABBIntersectCount) (*count->AABBIntersectCount)++;
         float boxDistance = root.aabb.RayCollide(ray);
 
         if(boxDistance < 0.0f || boxDistance > closestRecord.hitDistance){
@@ -118,7 +120,9 @@ __device__ Raytracer::HitRecord BVH::trace(
         // trace this shape
         if(root.childStart < 0){
             const Raytracer::Hittable& shapeHit = primitives[root.shapeIndex];
+
             Raytracer::HitRecord record = shapeHit.rayCollide(ray);
+            if(count && count->primIntersectCount) (*count->primIntersectCount)++;
 
             if(record.hitDistance < 0.0f) continue;
 

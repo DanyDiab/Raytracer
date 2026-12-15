@@ -18,6 +18,10 @@ namespace BVH{
         __device__ __host__ ~BVHNode() = default;
     };
 
+    struct BVHIntersectCount{
+        int* AABBIntersectCount = nullptr;
+        int* primIntersectCount = nullptr;
+    };
 
     class BVH {
         public:
@@ -35,7 +39,8 @@ namespace BVH{
         const Raytracer::Ray ray,
         const BVHNode* nodes,
         const Raytracer::Hittable* primitives,
-        const Raytracer::Material* matTable
+        const Raytracer::Material* matTable,
+        BVHIntersectCount* counter = nullptr
     );
 
 }
