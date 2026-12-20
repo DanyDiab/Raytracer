@@ -2,28 +2,40 @@
 #include <algorithm>
 #include <cctype>
 #include <iostream>
-#include <map>
+#include <optional>
 #include <string>
+#include <string_view>
+
+#include "RenderModes.hpp"
 
 namespace Flags{
 
-    enum RenderFlags{
-        DebugNormals = 1, // show normals rather than colors
-        Progress = 1 << 1, // show the progress as it renders
-        Performance = 1 << 2 // log the performance metrics
+    enum class OptionKind{
+        RenderMode,
+        Toggle
     };
-    
-    // map string inputs to flag
-    inline std::map<std::string, RenderFlags> strToFlag = {
-    {"-dn", RenderFlags::DebugNormals},
-    {"-pro", RenderFlags::Progress},
-    {"-perf", RenderFlags::Performance}
+
+    struct RenderOption{
+        std::string_view arg;
+        std::string_view name;
+        int bit;
+        OptionKind kind;
+        std::optional<RenderOptions::RenderMode> mode;
     };
-    inline std::map<RenderFlags, std::string> flagToName = {
-    {RenderFlags::DebugNormals, "Debug Normals"},
-    {RenderFlags::Progress, "Show Progress"},
-    {RenderFlags::Performance, "Show Performance Metrics"}
+
+    inline constexpr RenderOption kRenderOptions[] = {
+        {"-dn",   "Rendering Mode: Normals",    1 << 0, OptionKind::RenderMode,   RenderOptions::RenderMode::D_NORMALS},
+        {"-hm",   "Rendering Mode: HeatMap",    1 << 1, OptionKind::RenderMode,   RenderOptions::RenderMode::D_HEATMAP},
+        {"-pro",  "Show Progress",              1 << 2, OptionKind::Toggle, std::nullopt},
+        {"-perf", "Show Performance Metrics",   1 << 3, OptionKind::Toggle, std::nullopt},
     };
+
+    inline constexpr int bitFor(std::string_view arg){
+        for(const RenderOption& option : kRenderOptions){
+            if(option.arg == arg) return option.bit;
+        }
+        return 0;
+    }
 
     inline int ProcessFlags(int argc, char** argv){
         int numFlags = argc - 1;
@@ -32,24 +44,26 @@ namespace Flags{
         for(int i = 0; i < numFlags; i++){
 
             std::string currFlag = argv[i + 1];
-            
-            // convert to lower
+
             std::transform(currFlag.begin(),currFlag.end(),currFlag.begin(),[](unsigned char c){
                 return std::tolower(c);
             });
 
-            auto key = Flags::strToFlag.find(currFlag);
+            for(const RenderOption& option : kRenderOptions){
+                if(option.arg != currFlag) continue;
 
-            if(key == Flags::strToFlag.end()) continue;
-            
-            Flags::RenderFlags flagSet = key->second;
-
-            std::string name = Flags::flagToName.at(flagSet);
-            std::cout << "Render Flag Set: " << name << std::endl;
-            renderingFlags |= flagSet;
+                switch(option.kind){
+                    case OptionKind::RenderMode:
+                        std::cout << "Set Render Mode: " << option.name << std::endl;
+                        break;
+                    case OptionKind::Toggle:
+                        std::cout << "Render Flag Set: " << option.name << std::endl;
+                        break;
+                }
+                renderingFlags |= option.bit;
+            }
         }
 
         return renderingFlags;
     }
 }
-

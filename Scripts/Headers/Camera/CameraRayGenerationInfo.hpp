@@ -1,11 +1,7 @@
 #pragma once
 
+#include "CamInfo.hpp"
 #include <glm/ext/vector_float3.hpp>
-
-enum ProjectionType{
-    ORTHOGRAPHIC,
-    PERSPECTIVE
-};
 
 struct CameraRayGenerationInfo{
     glm::vec3 forward;
@@ -16,7 +12,7 @@ struct CameraRayGenerationInfo{
     float botOffset;
     int width;
     int height;
-    
-    float fov;
-    enum ProjectionType projectionType;
+    bool useJitter = true;
+
+    CamInfo camInfo;
 };

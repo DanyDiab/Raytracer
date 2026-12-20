@@ -1,19 +1,16 @@
 #pragma once
 
-
 #include <vector>
-#include "../Hittables/Triangle.cuh"
 #include "../Hittables/Hittable.cuh"
 #include "../Util/Transform.hpp"
-#include "Material.hpp"
+#include "../Scenes/ScenePrimitives.hpp"
 
 namespace Mesh{
     struct Mesh{
-        std::vector<Raytracer::Triangle> triangles;
+        std::vector<Raytracer::Hittable> hittables;
         Raytracer::Transform transform;
-        Raytracer::Material mat;
     };
-    
-    
-    void addMeshToScene(Mesh mesh, std::vector<Raytracer::Hittable>* hittables);
+
+
+    void addMeshToScene(Mesh mesh, Scenes::ScenePrimitives* primitives);
 }

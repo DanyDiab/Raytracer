@@ -2,35 +2,46 @@
 #include <glm/common.hpp>
 #include <glm/exponential.hpp>
 #include <glm/ext/quaternion_geometric.hpp>
+#include <glm/ext/vector_float3.hpp>
 #include <glm/geometric.hpp>
 #include <glm/trigonometric.hpp>
 
-#include "../Headers/RayHits/Ray.cuh"
-#include "../Headers/Hittables/Hittable.cuh"
-#include "../Headers/RayHits/HitRecord.hpp"
-#include "../Headers/Camera//CameraRayGenerationInfo.hpp"
-#include "../Headers/Hittables/Material.hpp"
-#include "../Headers/Util/PRNG.cuh"
-
+#include "../headers/RayHits/Ray.cuh"
+#include "../headers/Hittables/Hittable.cuh"
+#include "../headers/RayHits/HitRecord.hpp"
+#include "../headers/Camera//CameraRayGenerationInfo.hpp"
+#include "../headers/Materials/Material.hpp"
+#include "../headers/Util/PRNG.cuh"
 
 __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hittable* hittables, const int numHittables){
-    Raytracer::HitRecord closestRecord;
+    Raytracer::HitRecord closestRecord{};
     closestRecord.hitDistance = -1.0f;
-    closestRecord.normal = glm::vec3(0);
+    Raytracer::Hittable closestShape;
 
+    bool hit = false;
     // found closer hit point
     for(int i = 0; i < numHittables; i++){
-        Raytracer::Hittable& shape = hittables[i];
+        Raytracer::Hittable shape = hittables[i];
         Raytracer::HitRecord rayHR = shape.rayCollide(*this);
+
         if(rayHR.hitDistance < -.999999f || rayHR.hitDistance < 0.001f) continue;
 
         // found better hit
         if((closestRecord.hitDistance == -1.0f) || rayHR.hitDistance < closestRecord.hitDistance){
+            hit = true;
 
-            closestRecord.hitDistance = rayHR.hitDistance;
-            closestRecord.normal = rayHR.normal;
-            closestRecord.mat = shape.mat;
+            closestShape = shape;
+            closestRecord = rayHR;
+            closestRecord.matIndex = shape.materialIndex;
         }
+    }
+
+    if (hit) {
+        closestRecord.normal = closestShape.getShapeNormal(
+            closestRecord.hitDistance,
+            *this,
+            closestRecord.barycentric
+        );
     }
 
     return closestRecord;
@@ -38,14 +49,15 @@ __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hi
 
 __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGenerationInfo camInfo, double currTime, int index, curandState_t* prngState){
 
-    glm::vec3 deviation = PRNG::randomUnitVec(prngState);
+    const float jitterScale = camInfo.useJitter ? 1.0f : 0.0f;
+    glm::vec3 deviation = PRNG::randomUnitVec(prngState) * jitterScale;
 
     int rasterX = index % camInfo.width;
     int rasterY = index / camInfo.width;
 
     Raytracer::Ray ray;
 
-    switch(camInfo.projectionType){
+    switch(camInfo.camInfo.projection.projType){
         case ORTHOGRAPHIC:{
             glm::vec3 pixelPos = camInfo.camPos + (camInfo.up * (rasterY + camInfo.botOffset + deviation.y)) + (camInfo.right * (rasterX + camInfo.leftOffset +  deviation.x));
 
@@ -59,8 +71,8 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
         }
         case PERSPECTIVE:{
             // add .5 to be in the middle of the pixel
-            float NDCx = (static_cast<float>(rasterX) + .5f) / camInfo.width;
-            float NDCy = (static_cast<float>(rasterY) + .5f) / camInfo.height;
+            float NDCx = (static_cast<float>(rasterX + deviation.x) + .5f) / camInfo.width;
+            float NDCy = (static_cast<float>(rasterY + deviation.y) + .5f) / camInfo.height;
 
             float screenSpaceX = (NDCx * 2) - 1;
             // flip Y to match screen space
@@ -68,12 +80,13 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
 
             float aspectRatio = static_cast<float>(camInfo.width) / camInfo.height;
 
-            float fovRadians = glm::radians(camInfo.fov);
+            float fovRadians = glm::radians(camInfo.camInfo.projection.fov);
             float fovScaler = tan(fovRadians * .5f);
 
 
             float pixelX = screenSpaceX * aspectRatio * fovScaler;
             float pixelY = screenSpaceY * fovScaler;
+
             glm::vec3 notNormal = glm::vec3(camInfo.forward + (camInfo.right * pixelX) + (camInfo.up * pixelY));
             glm::vec3 camPlanePos = glm::normalize(notNormal);
 
@@ -105,7 +118,7 @@ __device__ glm::vec3 reflect(glm::vec3 incidentAngle, glm::vec3 normal){
 }
 
 
-__device__ glm::vec3 metallicScatterDir(glm::vec3 incidentAngle, glm::vec3 normal, float roughness, curandState_t* state){
+inline __device__ glm::vec3 metallicScatterDir(glm::vec3 incidentAngle, glm::vec3 normal, float roughness, curandState_t* state){
     glm::vec3 reflectDir = reflect(incidentAngle, normal);
     // add rand scaled by roughness
     glm::vec3 fuzz = PRNG::randomUnitVec(state) * roughness;
@@ -114,7 +127,7 @@ __device__ glm::vec3 metallicScatterDir(glm::vec3 incidentAngle, glm::vec3 norma
     return dir;
 }
 
-__device__ float shlickReflectance(float IOR, float cos){
+inline __device__ float shlickReflectance(float IOR, float cos){
 
 
     float clampedCos = glm::clamp(cos, 0.0f, 1.0f);
@@ -127,7 +140,7 @@ __device__ float shlickReflectance(float IOR, float cos){
 
 // IOR = index of refraction
 // flag indicaets if refraction was allowed or not
-__device__ glm::vec4 dielctricScatterDir(float IOR, glm::vec3 incidentAngle, glm::vec3 normal, curandState_t* state){
+inline __device__ glm::vec3 dielctricScatterDir(float IOR, glm::vec3 incidentAngle, glm::vec3 normal, curandState_t* state){
 
     float rawCos = glm::dot(incidentAngle, normal);
 
@@ -159,48 +172,29 @@ __device__ glm::vec4 dielctricScatterDir(float IOR, glm::vec3 incidentAngle, glm
     if(shouldReflect){
         // must reflect
         glm::vec3 newDir = reflect(incidentAngle, correctedNormal);
-        return glm::vec4(newDir,-1.0);
+        return newDir;
     }
 
     glm::vec3 parallel = -glm::sqrt(glm::abs(k)) * correctedNormal;
-
     glm::vec3 refractedDir = parallel + perp;
-
-    glm::vec4 refractWithFlag = glm::vec4(refractedDir, 1.0);
-
-    return refractWithFlag;
+    return refractedDir;
 }
 
-// first 3 components = dir
-// last component is a flag that indicates if it was a refraction
-// if last component > 0 = refraction happened
-// else no refraction
-// flag is used to determine which way to nudge the origin of the new ray
-__device__ glm::vec4 Raytracer::Ray::determineScatterDirection(Raytracer::HitRecord record, curandState_t* state){
-    Material mat = record.mat;
-
-    float metallic = mat.metallic;
-
+__device__ glm::vec3 Raytracer::Ray::determineScatterDirection(Raytracer::Material& mat, glm::vec3& norm, curandState_t* state){
     float randT = PRNG::randFloat(state);
 
-    float transmission = mat.transmission;
-
-    if(randT < transmission){
+    if(randT <  mat.transmission){
         // dielectric
-        float IOR = mat.IOR;
-        glm::vec4 refractionWithFlag = dielctricScatterDir(IOR, this->dir, record.normal, state);
-        return refractionWithFlag;
+        return dielctricScatterDir(mat.IOR, this->dir, norm, state);
     }
 
-    bool metallicScatter = randT < metallic;
+    bool metallicScatter = randT <  mat.metallic;
 
     if(metallicScatter){
         float roughness = mat.roughness;
-        glm::vec3 dir = metallicScatterDir(this->dir,record.normal,roughness,state);
-        return glm::vec4(glm::normalize(dir), -1.0f);
+        return metallicScatterDir(this->dir, norm, roughness,state);
     }
     else{
-        glm::vec3 dir = diffuseScatterDir(record.normal, state);
-        return glm::vec4(glm::normalize(dir), -1.0f);
+        return diffuseScatterDir(norm, state);
     }
 }

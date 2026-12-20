@@ -5,101 +5,171 @@ endif()
 project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 
 set(CMAKE_CUDA_ARCHITECTURES native)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CUDA_STANDARD 17)
+set(CMAKE_CUDA_STANDARD 20)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 
+option(BUILD_TESTING "Build and register Raytracer tests" OFF)
+include(CTest)
 
 find_package(glfw3 3.3.10 REQUIRED)
 find_package(CUDAToolkit REQUIRED)
 find_package(VulkanHeaders REQUIRED)
 find_package(Vulkan REQUIRED)
 
-set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/Scripts")
+include(FetchContent)
+
+if(BUILD_TESTING)
+    FetchContent_Declare(
+        googletest
+        GIT_REPOSITORY https://github.com/google/googletest.git
+        GIT_TAG v1.15.2
+    )
+    FetchContent_MakeAvailable(googletest)
+endif()
+
+FetchContent_Declare(
+    fastgltf
+    GIT_REPOSITORY https://github.com/spnda/fastgltf.git
+    GIT_TAG v1.0.1
+)
+FetchContent_MakeAvailable(fastgltf)
+
+FetchContent_Declare(
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG 1da9ade1e66195252114f5da497f244704a6c58d
+)
+FetchContent_MakeAvailable(stb)
+
+set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
 set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
 set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
 set(MISC_DIR "${SCRIPTSDIR}/Misc")
-set(VULKAN_DIR "${SCRIPTSDIR}/Vulkan")
-set(SCENE_DIR "${SCRIPTSDIR}/Scenes")
-set(SHADER_DIR "${SCRIPTSDIR}/Shaders")
-set(HEADERS_DIR "${SCRIPTSDIR}/Headers")
+set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
+set(HEADERS_DIR "${SCRIPTSDIR}/headers")
+set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
+set(MATERIALS_DIR "${SCRIPTSDIR}/Materials")
 
-add_executable(Raytracer
-    "${SCRIPTSDIR}/Main.cpp"
-    "${SCENE_DIR}/SceneLoader.cpp"
-    "${SCENE_DIR}/BVHTestScene.cpp"
-    "${SCENE_DIR}/BunnyMirrorScene.cpp"
+set_source_files_properties(
+    "${MATERIALS_DIR}/UVSampler.cpp"
+    PROPERTIES LANGUAGE CUDA
+)
 
-    "${SHADER_DIR}/ShaderLoader.cpp"
-    "${VULKAN_DIR}/Vulkan.cpp"
-    "${VULKAN_DIR}/VulkanWindow.cpp"
-    "${VULKAN_DIR}/VulkanInstance.cpp"
-    "${VULKAN_DIR}/VulkanSurface.cpp"
-    "${VULKAN_DIR}/VulkanDevice.cpp"
-    "${VULKAN_DIR}/VulkanSwapChain.cpp"
-    "${VULKAN_DIR}/VulkanPipeline.cpp"
-    "${VULKAN_DIR}/VulkanRenderer.cpp"
-    "${VULKAN_DIR}/VulkanQueries.cpp"
+set(RAYTRACER_CORE_SOURCES
+    "${SCRIPTSDIR}/Scenes/Instances/BVHTestScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/BunnyMirrorScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/BallMoveScene.cpp"
+    "${SCRIPTSDIR}/Scenes/SceneUtil/CornellBox.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/BunnyRotateScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/CornellBoxTestScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/ModelCornellBoxScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/StandaloneModelScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/LiminalJumpScareScene.cpp"
+    "${SCRIPTSDIR}/Scenes/Instances/InterrogationRoomScene.cpp"
+    "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
+    "${SCRIPTSDIR}/Scenes/SceneUtil/SceneCostEstimator.cpp"
 
     "${CAMERA_RAYS_DIR}/Camera.cu"
+    "${CAMERA_RAYS_DIR}/DebugNormalsRender.cu"
+    "${CAMERA_RAYS_DIR}/PBRRender.cu"
+    "${CAMERA_RAYS_DIR}/RenderModes.cpp"
     "${CAMERA_RAYS_DIR}/Ray.cu"
     "${CAMERA_RAYS_DIR}/RayAveraging.cu"
 
     "${HITTABLES_DIR}/Hittable.cu"
     "${HITTABLES_DIR}/Sphere.cu"
     "${HITTABLES_DIR}/Triangle.cu"
+    "${HITTABLES_DIR}/Plane.cu"
     "${HITTABLES_DIR}/Mesh.cpp"
+    "${HITTABLES_DIR}/AABB.cu"
+    "${HITTABLES_DIR}/BVH.cu"
 
     "${MISC_DIR}/PRNG.cu"
-    "${MISC_DIR}/Window.cpp"
-    "${MISC_DIR}/ObjReader.cpp"
-    "${MISC_DIR}/PpmWriter.cpp"
     "${MISC_DIR}/CPUTimer.cpp"
     "${MISC_DIR}/GPUTimer.cu"
 
+    "${READERS_SRC_DIR}/ObjReader.cpp"
+    "${READERS_SRC_DIR}/GltfReader.cpp"
+    "${READERS_SRC_DIR}/ModelReader.cpp"
+    "${MATERIALS_DIR}/UVSampler.cpp"
 
+    "${SCENES_DIR}/SceneLoader.cpp"
 )
+
+add_library(RaytracerCore STATIC ${RAYTRACER_CORE_SOURCES})
+set_target_properties(RaytracerCore PROPERTIES
+    CUDA_SEPARABLE_COMPILATION ON
+)
+
+target_include_directories(RaytracerCore PUBLIC
+    "${HEADERS_DIR}/Camera"
+    "${HEADERS_DIR}/Hittables"
+    "${HEADERS_DIR}/Materials"
+    "${HEADERS_DIR}/RayHits"
+    "${HEADERS_DIR}/Util"
+)
+target_include_directories(RaytracerCore PRIVATE "${stb_SOURCE_DIR}")
+
+target_compile_options(RaytracerCore PRIVATE
+    $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>
+    $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>
+    -g
+)
+target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf)
+
+if(BUILD_TESTING)
+    add_library(RaytracerCudaTestHelper STATIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/CudaTestHelper.cu"
+    )
+    target_link_libraries(RaytracerCudaTestHelper PUBLIC RaytracerCore CUDA::cudart)
+    set_target_properties(RaytracerCudaTestHelper PROPERTIES
+        CUDA_SEPARABLE_COMPILATION ON
+    )
+
+    include(GoogleTest)
+
+    add_executable(RaytracerHostCorrectnessTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/host/AabbBoundsTests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/host/TransformTests.cpp"
+    )
+    target_link_libraries(RaytracerHostCorrectnessTests
+        PRIVATE GTest::gtest_main RaytracerCore
+    )
+    gtest_discover_tests(RaytracerHostCorrectnessTests
+        PROPERTIES LABELS "correctness;host"
+    )
+
+    add_executable(RaytracerCudaCorrectnessTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/GeometryAndBvhTests.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/SphereIntersectionTests.cpp"
+    )
+    target_link_libraries(RaytracerCudaCorrectnessTests
+        PRIVATE GTest::gtest_main RaytracerCudaTestHelper
+    )
+    gtest_discover_tests(RaytracerCudaCorrectnessTests
+        PROPERTIES LABELS "correctness;cuda"
+    )
+endif()
+
+add_executable(Raytracer
+    "${SCRIPTSDIR}/Main.cpp"
+    "${MISC_DIR}/Window.cpp"
+    "${MISC_DIR}/PpmWriter.cpp"
+)
+target_link_libraries(Raytracer PRIVATE RaytracerCore glfw)
 set_target_properties(Raytracer PROPERTIES
-    CUDA_SEPARATE_COMPILATION ON
+    CUDA_SEPARABLE_COMPILATION ON
     CUDA_RESOLVE_DEVICE_SYMBOLS ON
     LINKER_LANGUAGE CUDA
 )
 
-
-target_include_directories(Raytracer PRIVATE
-    "${HEADERS_DIR}/Camera"
-    "${HEADERS_DIR}/Hittables"
-    "${HEADERS_DIR}/RayHits"
-    "${HEADERS_DIR}/Util"
+add_executable(SceneEstimator "${SCRIPTSDIR}/EstimatorMain.cpp")
+target_link_libraries(SceneEstimator PRIVATE RaytracerCore)
+set_target_properties(SceneEstimator PROPERTIES
+    CUDA_SEPARABLE_COMPILATION ON
+    CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    LINKER_LANGUAGE CUDA
 )
-
-target_compile_options(Raytracer PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--relocatable-device-code=true --expt-relaxed-constexpr>)
-target_compile_options(Raytracer PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>)
-
-target_link_libraries(Raytracer PRIVATE glfw CUDA::cudart Vulkan::Vulkan)
-
-set(SHADER_SOURCES
-    "${SHADER_DIR}/tri.vert"
-    "${SHADER_DIR}/tri.frag"
-)
-
-set(SHADER_BINARIES "")
-foreach(SHADER ${SHADER_SOURCES})
-    get_filename_component(SHADER_NAME ${SHADER} NAME)
-    set(SPIRV "${SHADER_DIR}/${SHADER_NAME}.spv")
-
-    add_custom_command(
-        OUTPUT ${SPIRV}
-        COMMAND ${Vulkan_GLSLC_EXECUTABLE} ${SHADER} -o ${SPIRV}
-        DEPENDS ${SHADER}
-        COMMENT "Compiling ${SHADER_NAME}"
-    )
-    list(APPEND SHADER_BINARIES ${SPIRV})
-endforeach()
-
-add_custom_target(Shaders DEPENDS ${SHADER_BINARIES})
-add_dependencies(Raytracer Shaders)
-
-target_compile_options(Raytracer PRIVATE -g)
