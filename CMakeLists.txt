@@ -1,7 +1,4 @@
 cmake_minimum_required(VERSION 3.15)
-if(NOT DEFINED CMAKE_CUDA_HOST_COMPILER)
-    set(CMAKE_CUDA_HOST_COMPILER /usr/bin/g++-14)
-endif()
 project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 
 set(CMAKE_CUDA_ARCHITECTURES native)
