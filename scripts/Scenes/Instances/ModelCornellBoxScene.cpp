@@ -105,7 +105,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
 
     if (!sp.shapeList.empty()) {
         Raytracer::Transform meshTrans;
-        meshTrans.rotation = glm::quat(glm::vec3(0.0f));
+        meshTrans.rotation = glm::quat(glm::vec3(0.0f, 30.0f, 0.0f));
 
         // Bound the rotated model so placement and scaling account for its orientation.
         const float infinity = std::numeric_limits<float>::infinity();
