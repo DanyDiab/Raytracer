@@ -65,7 +65,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     metallicSphereHit.materialIndex = metallicMaterial;
     primitives.shapeList.push_back(metallicSphereHit);
 
-    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./Models/Lantern_01.glb");
+    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./Models/WetFloorSign_01.glb");
     const std::size_t modelMaterialOffset = primitives.materialTable.size();
     const std::size_t modelImageOffset = primitives.imageTable.size();
     primitives.imageTable.insert(
@@ -105,7 +105,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
 
     if (!sp.shapeList.empty()) {
         Raytracer::Transform meshTrans;
-        meshTrans.rotation = glm::quat(glm::vec3(0.0f, glm::radians(-70.0f), 0.0f));
+        meshTrans.rotation = glm::quat(glm::vec3(0.0f));
 
         // Bound the rotated model so placement and scaling account for its orientation.
         const float infinity = std::numeric_limits<float>::infinity();
