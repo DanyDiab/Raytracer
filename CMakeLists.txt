@@ -33,6 +33,14 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(fastgltf)
 
 FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG 1.0.1
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(glm)
+
+FetchContent_Declare(
     stb
     GIT_REPOSITORY https://github.com/nothings/stb.git
     GIT_TAG 1da9ade1e66195252114f5da497f244704a6c58d
@@ -113,7 +121,7 @@ target_compile_options(RaytracerCore PRIVATE
     $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>
     -g
 )
-target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf)
+target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf glm::glm)
 
 if(BUILD_TESTING)
     add_library(RaytracerCudaTestHelper STATIC
