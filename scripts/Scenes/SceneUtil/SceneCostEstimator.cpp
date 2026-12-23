@@ -154,4 +154,8 @@ void SceneUtil::estimateSceneCost(Scenes::SceneList sceneToLoad, Scenes::SceneIn
         "Samples",
         "Estimated time"
     );
+    
+    int primtitiveCount = sceneInfo.primitives.shapeList.size();
+
+    std::cout << "Scene Primitive Count: " << primtitiveCount; 
 }

@@ -1,6 +1,8 @@
 [Mm]odels/
+NonClean/
 [Bb]uild/
 [Bb]uild-*/
 img.*
 [Ff]rames/
 *.mp4
+*.ppm

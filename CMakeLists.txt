@@ -1,7 +1,4 @@
 cmake_minimum_required(VERSION 3.15)
-if(NOT DEFINED CMAKE_CUDA_HOST_COMPILER)
-    set(CMAKE_CUDA_HOST_COMPILER /usr/bin/g++-14)
-endif()
 project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 
 set(CMAKE_CUDA_ARCHITECTURES native)
@@ -14,10 +11,37 @@ set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 option(BUILD_TESTING "Build and register Raytracer tests" OFF)
 include(CTest)
 
-find_package(glfw3 3.3.10 REQUIRED)
-find_package(CUDAToolkit REQUIRED)
-
 include(FetchContent)
+
+find_package(glfw3 3.4 QUIET)
+if(NOT glfw3_FOUND)
+    set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+    if(UNIX AND NOT APPLE)
+        set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
+    endif()
+
+    FetchContent_Declare(
+        glfw
+        GIT_REPOSITORY https://github.com/glfw/glfw.git
+        GIT_TAG 3.4
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(glfw)
+endif()
+
+if(TARGET glfw)
+    set(GLFW_TARGET glfw)
+elseif(TARGET glfw3::glfw)
+    set(GLFW_TARGET glfw3::glfw)
+else()
+    message(FATAL_ERROR "GLFW was found but did not provide a usable CMake target")
+endif()
+
+find_package(CUDAToolkit REQUIRED)
+find_package(glm CONFIG REQUIRED)
 
 if(BUILD_TESTING)
     FetchContent_Declare(
@@ -83,6 +107,10 @@ endfunction()
 
 collect_sources(RAYTRACER_CORE_SOURCES ${SOURCE_DIRS})
 list(REMOVE_DUPLICATES RAYTRACER_CORE_SOURCES)
+list(REMOVE_ITEM RAYTRACER_CORE_SOURCES
+    "${MISC_DIR}/Window.cpp"
+    "${MISC_DIR}/PpmWriter.cpp"
+)
 
 add_library(RaytracerCore STATIC ${RAYTRACER_CORE_SOURCES})
 set_target_properties(RaytracerCore PROPERTIES
@@ -103,7 +131,7 @@ target_compile_options(RaytracerCore PRIVATE
     $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>
     -g
 )
-target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf)
+target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf glm::glm)
 
 if(BUILD_TESTING)
     add_library(RaytracerCudaTestHelper STATIC
@@ -144,7 +172,10 @@ add_executable(Raytracer
     "${MISC_DIR}/Window.cpp"
     "${MISC_DIR}/PpmWriter.cpp"
 )
-target_link_libraries(Raytracer PRIVATE RaytracerCore glfw)
+if(DEFINED glfw_SOURCE_DIR)
+    target_include_directories(Raytracer PRIVATE "${glfw_SOURCE_DIR}/include")
+endif()
+target_link_libraries(Raytracer PRIVATE RaytracerCore "${GLFW_TARGET}")
 set_target_properties(Raytracer PROPERTIES
     CUDA_SEPARABLE_COMPILATION ON
     CUDA_RESOLVE_DEVICE_SYMBOLS ON

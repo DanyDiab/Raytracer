@@ -1,0 +1,211 @@
+{
+  "models": [
+    {
+      "output": "ABeautifulGame.glb",
+      "source": {
+        "download_name": "ABeautifulGame.glb",
+        "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/refs/heads/main/Models/ABeautifulGame/glTF-Binary/ABeautifulGame.glb"
+      }
+    },
+    {
+      "output": "ToyCar.glb",
+      "source": {
+        "download_name": "ToyCar.glb",
+        "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/refs/heads/main/Models/ToyCar/glTF-Binary/ToyCar.glb"
+      }
+    },
+    {
+      "output": "sponza.glb",
+      "source": {
+        "download_name": "sponza.zip",
+        "url": "https://casual-effects.com/g3d/data10/research/model/dabrovic_sponza/sponza.zip",
+        "entrypoint": "sponza.obj"
+      }
+    },
+    {
+      "output": "fireplace_room.glb",
+      "source": {
+        "download_name": "fireplace_room.zip",
+        "url": "https://casual-effects.com/g3d/data10/research/model/fireplace_room/fireplace_room.zip",
+        "entrypoint": "fireplace_room.obj"
+      }
+    },
+    {
+      "output": "dragon.glb",
+      "source": {
+        "download_name": "dragon.zip",
+        "url": "https://casual-effects.com/g3d/data10/research/model/dragon/dragon.zip",
+        "entrypoint": "dragon.obj"
+      }
+    },
+    {
+      "output": "Barrel_01.glb",
+      "source": {
+        "download_name": "Barrel_01",
+        "entrypoint": "Barrel_01_2k.gltf",
+        "files": [
+          {
+            "name": "Barrel_01_2k.gltf",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/Barrel_01/Barrel_01_2k.gltf"
+          },
+          {
+            "name": "Barrel_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/Barrel_01/Barrel_01.bin"
+          },
+          {
+            "name": "textures/Barrel_01_explosive_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Barrel_01/Barrel_01_explosive_arm_2k.jpg"
+          },
+          {
+            "name": "textures/Barrel_01_explosive_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Barrel_01/Barrel_01_explosive_diff_2k.jpg"
+          },
+          {
+            "name": "textures/Barrel_01_explosive_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Barrel_01/Barrel_01_explosive_nor_gl_2k.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "output": "Camera_01.glb",
+      "source": {
+        "download_name": "Camera_01",
+        "entrypoint": "Camera_01_2k.gltf",
+        "files": [
+          {
+            "name": "Camera_01_2k.gltf",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/Camera_01/Camera_01_2k.gltf"
+          },
+          {
+            "name": "Camera_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/Camera_01/Camera_01.bin"
+          },
+          {
+            "name": "textures/Camera_01_body_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_body_arm_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_body_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_body_diff_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_body_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_body_nor_gl_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_lens_body_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_lens_body_arm_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_lens_body_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_lens_body_diff_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_lens_body_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_lens_body_nor_gl_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_strap_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_strap_arm_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_strap_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_strap_diff_2k.jpg"
+          },
+          {
+            "name": "textures/Camera_01_strap_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Camera_01/Camera_01_strap_nor_gl_2k.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "output": "Lantern_01.glb",
+      "source": {
+        "download_name": "Lantern_01",
+        "entrypoint": "Lantern_01_2k.gltf",
+        "files": [
+          {
+            "name": "Lantern_01_2k.gltf",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/Lantern_01/Lantern_01_2k.gltf"
+          },
+          {
+            "name": "Lantern_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Lantern_01/Lantern_01.bin"
+          },
+          {
+            "name": "textures/Lantern_01_brass_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Lantern_01/Lantern_01_brass_arm_2k.jpg"
+          },
+          {
+            "name": "textures/Lantern_01_brass_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Lantern_01/Lantern_01_brass_diff_2k.jpg"
+          },
+          {
+            "name": "textures/Lantern_01_brass_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Lantern_01/Lantern_01_brass_nor_gl_2k.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "output": "Sofa_01.glb",
+      "source": {
+        "download_name": "Sofa_01",
+        "entrypoint": "Sofa_01_2k.gltf",
+        "files": [
+          {
+            "name": "Sofa_01_2k.gltf",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/Sofa_01/Sofa_01_2k.gltf"
+          },
+          {
+            "name": "Sofa_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Sofa_01/Sofa_01.bin"
+          },
+          {
+            "name": "textures/Sofa_01_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Sofa_01/Sofa_01_arm_2k.jpg"
+          },
+          {
+            "name": "textures/Sofa_01_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Sofa_01/Sofa_01_diff_2k.jpg"
+          },
+          {
+            "name": "textures/Sofa_01_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Sofa_01/Sofa_01_nor_gl_2k.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "output": "WetFloorSign_01.glb",
+      "source": {
+        "download_name": "WetFloorSign_01",
+        "entrypoint": "WetFloorSign_01_2k.gltf",
+        "files": [
+          {
+            "name": "WetFloorSign_01_2k.gltf",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/WetFloorSign_01/WetFloorSign_01_2k.gltf"
+          },
+          {
+            "name": "WetFloorSign_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/WetFloorSign_01/WetFloorSign_01.bin"
+          },
+          {
+            "name": "textures/WetFloorSign_01_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/WetFloorSign_01/WetFloorSign_01_arm_2k.jpg"
+          },
+          {
+            "name": "textures/WetFloorSign_01_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/WetFloorSign_01/WetFloorSign_01_diff_2k.jpg"
+          },
+          {
+            "name": "textures/WetFloorSign_01_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/WetFloorSign_01/WetFloorSign_01_nor_gl_2k.jpg"
+          }
+        ]
+      }
+    }
+  ]
+}
