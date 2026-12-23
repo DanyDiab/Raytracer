@@ -1,7 +1,4 @@
 cmake_minimum_required(VERSION 3.15)
-if(NOT DEFINED CMAKE_CUDA_HOST_COMPILER)
-    set(CMAKE_CUDA_HOST_COMPILER /usr/bin/g++-14)
-endif()
 project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 
 set(CMAKE_CUDA_ARCHITECTURES native)
@@ -34,6 +31,14 @@ FetchContent_Declare(
     GIT_TAG v1.0.1
 )
 FetchContent_MakeAvailable(fastgltf)
+
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG 1.0.1
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(glm)
 
 FetchContent_Declare(
     stb
@@ -116,7 +121,7 @@ target_compile_options(RaytracerCore PRIVATE
     $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>
     -g
 )
-target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf)
+target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf glm::glm)
 
 if(BUILD_TESTING)
     add_library(RaytracerCudaTestHelper STATIC
