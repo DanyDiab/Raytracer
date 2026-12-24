@@ -167,6 +167,13 @@ if(BUILD_TESTING)
     )
 endif()
 
+add_executable(PerformanceInfo
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Main.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/CommandRunner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/GitInfo.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/SystemInfo.cpp"
+)
+
 add_executable(Raytracer
     "${SCRIPTSDIR}/Main.cpp"
     "${MISC_DIR}/Window.cpp"

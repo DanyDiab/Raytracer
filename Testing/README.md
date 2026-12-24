@@ -23,7 +23,7 @@ Planned launcher usage:
 ./Testing/run_tests.sh -cor -perf
 ```
 
-With no options, the launcher selects both correctness and performance. `-cor` selects correctness only. `-perf` selects performance only, but currently prints that performance tests are not implemented; it does not report a passing performance test. Passing both flags selects both groups.
+With no options, the launcher selects both correctness and performance. `-cor` selects correctness only. `-perf` configures the testing preset, builds `PerformanceInfo`, and runs its Git/system metadata probe. This is a smoke run for the performance metadata collectors, not a render benchmark. Passing both flags selects both groups.
 
 The test launcher's flags are separate from renderer flags. `Flags::ProcessFlags` in `RenderFlags.hpp` currently handles `-dn`, `-pro`, and `-perf` for rendering; its `-perf` means GPU timing for one render, not running the performance-test suite. The launcher should parse `-cor`/`-perf` itself and must not forward those flags to `Raytracer`.
 
@@ -35,7 +35,7 @@ The first four implementation steps are in place:
 
 - CMake has CTest and a pinned GoogleTest dependency (`v1.15.2`), enabled through `BUILD_TESTING`.
 - The `testing` configure, build, and test presets use the separate `build-testing/` directory.
-- `run_tests.sh` implements the launcher options described above.
+- `run_tests.sh` implements the launcher options described above; `-perf` runs the `PerformanceInfo` metadata probe.
 - CUDA test helpers wrap the device AABB, triangle, sphere, BVH, and brute-force intersection functions. `DeviceAvailable()` lets CUDA tests skip when no runtime device is available.
 - Host and CUDA correctness targets are registered with CTest labels `correctness;host` and `correctness;cuda`.
 - The initial deterministic AABB, triangle, and BVH-vs-brute-force tests are implemented. The empty-BVH case also required making BVH construction and traversal handle empty input safely.
@@ -72,7 +72,7 @@ To list registered tests:
 ctest --test-dir build-testing -N
 ```
 
-The current suite contains 30 tests: eight host tests and 22 CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. Performance tests are still deferred.
+The current suite contains 30 tests: eight host tests and 22 CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. The `-perf` path currently verifies and prints Git/system metadata only; renderer benchmarks and JSONL result logging remain deferred.
 
 ### Adding tests
 
@@ -142,9 +142,9 @@ Next, in order:
 6. **Tiny render regressions and golden images.** Only after the render settings are confirmed controllable for a small deterministic render. Use tolerances, not exact float equality.
 7. **Animation and frame-advancement tests.** Still deferred until the animation system is standardized.
 
-## Performance (deferred)
+## Performance (initial metadata probe)
 
-Performance tests are not implemented in the initial suite. Keep the `-perf` launcher option as an explicit placeholder rather than treating it as a passing test. The following is the planned direction once correctness coverage is established.
+The initial `-perf` launcher path builds and runs `PerformanceInfo`, which queries the current Git revision/dirty state and system metadata. It does not yet benchmark rendering or append results to the JSONL log. The following is the planned direction for benchmark coverage.
 
 Use fixed scenes, rays, random seeds, and Release builds. Include both perspective and orthographic camera benchmarks for representative scenes. Start with small synthetic primitive sets, then add representative scenes. Do not run brute-force scans over production-sized scenes.
 

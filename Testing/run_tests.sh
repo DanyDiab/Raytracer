@@ -8,7 +8,7 @@ Usage: ./Testing/run_tests.sh [-cor] [-perf]
 
 Options:
   -cor   Configure, build, and run correctness tests
-  -perf  Run performance tests (not implemented yet)
+  -perf  Build and run the performance metadata probe
 
 With no options, both groups are selected.
 USAGE
@@ -16,10 +16,10 @@ USAGE
 
 if (($# == 0)); then
     run_correctness=1
-    run_performance_notice=1
+    run_performance=1
 else
     run_correctness=0
-    run_performance_notice=0
+    run_performance=0
 fi
 
 for flag in "$@"; do
@@ -28,7 +28,7 @@ for flag in "$@"; do
             run_correctness=1
             ;;
         -perf)
-            run_performance_notice=1
+            run_performance=1
             ;;
         *)
             echo "Unknown option: $flag" >&2
@@ -38,29 +38,48 @@ for flag in "$@"; do
     esac
 done
 
-if (( run_correctness == 0 && run_performance_notice == 0 )); then
+if (( run_correctness == 0 && run_performance == 0 )); then
     usage >&2
     exit 2
 fi
 
 status=0
+configured=0
 
-if (( run_correctness )); then
+if (( run_correctness || run_performance )); then
     script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     repo_root="$(cd -- "$script_dir/.." && pwd)"
     cd "$repo_root" || exit 1
 
-    cmake --preset testing || status=$?
-    if (( status == 0 )); then
-        cmake --build --preset testing || status=$?
-    fi
-    if (( status == 0 )); then
-        ctest --preset testing --output-on-failure --no-tests=error || status=$?
+    if cmake --preset testing; then
+        configured=1
+    else
+        status=$?
     fi
 fi
 
-if (( run_performance_notice )); then
-    echo "NOTICE: Performance tests are not implemented yet; no performance tests were run."
+if (( configured && run_correctness )); then
+    if cmake --build --preset testing; then
+        ctest --preset testing --output-on-failure --no-tests=error || {
+            result=$?
+            (( status != 0 )) || status=$result
+        }
+    else
+        result=$?
+        (( status != 0 )) || status=$result
+    fi
+fi
+
+if (( configured && run_performance )); then
+    if cmake --build --preset testing --target PerformanceInfo; then
+        ./build-testing/PerformanceInfo || {
+            result=$?
+            (( status != 0 )) || status=$result
+        }
+    else
+        result=$?
+        (( status != 0 )) || status=$result
+    fi
 fi
 
 exit "$status"
