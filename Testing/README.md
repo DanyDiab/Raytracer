@@ -16,8 +16,8 @@ Testing/
     TestRunner.hpp/.cpp
     RunLog.hpp/.cpp
     TestInstances/
-      tempTest.cpp
-      tempTest.hpp
+      SponzaRenderTest.cu
+      SponzaRenderTest.hpp
     Util/
       CommandRunner.hpp/.cpp
       GitInfo.hpp/.cpp
@@ -35,7 +35,7 @@ Planned launcher usage:
 ./Testing/run_tests.sh -cor -perf
 ```
 
-With no options, the launcher selects both correctness and performance. `-cor` selects correctness only. `-perf` configures the testing preset, builds `PerformanceInfo`, executes the registered performance tests, and appends one run record to `Performance/PerformanceLog.jsonl`. The initial `tempTest` is an empty plumbing check and does not benchmark rendering. Passing both flags selects both groups.
+With no options, the launcher selects both correctness and performance. `-cor` selects correctness only. `-perf` configures the testing preset, builds `PerformanceInfo`, executes the registered performance tests, and appends one run record to `Performance/PerformanceLog.jsonl`. The initial performance test renders Sponza at 960×540 and 10 samples per pixel. Passing both flags selects both groups.
 
 The test launcher's flags are separate from renderer flags. `Flags::ProcessFlags` in `RenderFlags.hpp` currently handles `-dn`, `-pro`, and `-perf` for rendering; its `-perf` means GPU timing for one render, not running the performance-test suite. The launcher should parse `-cor`/`-perf` itself and must not forward those flags to `Raytracer`.
 
@@ -156,7 +156,7 @@ Next, in order:
 
 ## Performance (initial runner)
 
-`PerformanceInfo` runs the explicit test registry, captures each test's metrics or failure, and appends one JSON object per complete run to `Performance/PerformanceLog.jsonl`. Run-level Git and system metadata are stored once; each test result has its own name, status, and named metrics with values and units. The initial `tempTest` returns no metrics and does not benchmark rendering.
+`PerformanceInfo` runs the explicit test registry, captures each test's parameters, metrics, or failure, and appends one JSON object per complete run to `Performance/PerformanceLog.jsonl`. Run-level Git and system metadata are stored once; each test result has its own name, status, parameter values, and named metrics with values and units. The initial Sponza test records the wall time for the complete `Camera::Render` call; scene loading is outside the timed interval.
 
 Use fixed scenes, rays, random seeds, and Release builds. Include both perspective and orthographic camera benchmarks for representative scenes. Start with small synthetic primitive sets, then add representative scenes. Do not run brute-force scans over production-sized scenes.
 

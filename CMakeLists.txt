@@ -183,7 +183,7 @@ add_executable(PerformanceInfo
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestRegistry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestRunner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/RunLog.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestInstances/tempTest.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestInstances/SponzaRenderTest.cu"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/CommandRunner.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/GitInfo.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/SystemInfo.cpp"
@@ -191,11 +191,18 @@ add_executable(PerformanceInfo
 target_include_directories(PerformanceInfo PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util"
+    "${HEADERS_DIR}"
 )
-target_link_libraries(PerformanceInfo PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(PerformanceInfo PRIVATE RaytracerCore nlohmann_json::nlohmann_json)
 target_compile_definitions(PerformanceInfo PRIVATE
     "PERFORMANCE_LOG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/PerformanceLog.jsonl\""
     "PERFORMANCE_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\""
+    "RAYTRACER_MODEL_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/Models\""
+)
+set_target_properties(PerformanceInfo PROPERTIES
+    CUDA_SEPARABLE_COMPILATION ON
+    CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    LINKER_LANGUAGE CUDA
 )
 
 add_executable(Raytracer

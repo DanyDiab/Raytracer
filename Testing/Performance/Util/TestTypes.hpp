@@ -50,6 +50,7 @@ private:
 };
 
 struct TestResult {
+    std::vector<Metric> parameters;
     std::vector<Metric> metrics;
 };
 

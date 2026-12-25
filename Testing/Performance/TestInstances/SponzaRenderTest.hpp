@@ -4,6 +4,6 @@
 
 namespace Performance::TestInstances {
 
-TestResult tempTest();
+TestResult sponza10SppRender();
 
 } // namespace Performance::TestInstances

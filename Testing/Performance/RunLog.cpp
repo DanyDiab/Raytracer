@@ -73,25 +73,29 @@ Json makeSystemInfoJson(const systemInfo& system) {
     };
 }
 
-Json makeTestJson(const TestOutcome& test) {
-    Json metrics = Json::object();
-    for (const Metric& metric : test.result.metrics) {
+Json makeNamedValuesJson(const std::vector<Metric>& values, const std::string& testName) {
+    Json result = Json::object();
+    for (const Metric& metric : values) {
         if (metric.name.empty()) {
             throw std::invalid_argument("Metric names must not be empty");
         }
-        if (metrics.contains(metric.name)) {
-            throw std::invalid_argument("Duplicate metric name in test '" + test.name + "'");
+        if (result.contains(metric.name)) {
+            throw std::invalid_argument("Duplicate result value name in test '" + testName + "'");
         }
-        metrics[metric.name] = {
+        result[metric.name] = {
             {"value", toJson(metric.value)},
             {"unit", metric.unit}
         };
     }
+    return result;
+}
 
+Json makeTestJson(const TestOutcome& test) {
     Json result = {
         {"name", test.name},
         {"status", test.status == TestStatus::passed ? "passed" : "failed"},
-        {"metrics", std::move(metrics)}
+        {"parameters", makeNamedValuesJson(test.result.parameters, test.name)},
+        {"metrics", makeNamedValuesJson(test.result.metrics, test.name)}
     };
     if (test.status == TestStatus::failed) {
         result["error"] = test.error;

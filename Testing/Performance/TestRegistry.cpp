@@ -1,12 +1,12 @@
 #include "TestRegistry.hpp"
 
-#include "TestInstances/tempTest.hpp"
+#include "TestInstances/SponzaRenderTest.hpp"
 
 namespace Performance {
 
 std::vector<TestCase> getPerformanceTests() {
     return {
-        {"tempTest", TestInstances::tempTest}
+        {"sponza_10spp_render", TestInstances::sponza10SppRender}
     };
 }
 
