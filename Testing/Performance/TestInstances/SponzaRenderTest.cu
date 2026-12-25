@@ -1,6 +1,7 @@
 #include "SponzaRenderTest.hpp"
 
 #include "Camera/Camera.hpp"
+#include "Camera/RenderFlags.hpp"
 #include "Readers/ModelReader.hpp"
 #include "Scenes/SceneInfo.hpp"
 
@@ -159,7 +160,11 @@ TestResult sponza10SppRender() {
     SponzaSceneSetup setup = makeSponzaScene(std::move(primitives));
 
     const auto start = std::chrono::steady_clock::now();
-    const std::vector<glm::vec3> pixels = setup.scene.camera.Render(setup.scene, 0, kSeed);
+    const std::vector<glm::vec3> pixels = setup.scene.camera.Render(
+        setup.scene,
+        Flags::bitFor("-pro"),
+        kSeed
+    );
     const auto end = std::chrono::steady_clock::now();
 
     if (pixels.size() != static_cast<std::size_t>(kWidth * kHeight)) {

@@ -1,6 +1,7 @@
 #include "TestRunner.hpp"
 
 #include <exception>
+#include <iostream>
 #include <utility>
 
 namespace Performance {
@@ -12,6 +13,7 @@ std::vector<TestOutcome> runTests(const std::vector<TestCase>& tests) {
     for (const TestCase& test : tests) {
         TestOutcome outcome;
         outcome.name = test.name;
+        std::cout << "Running performance test: " << test.name << std::endl;
 
         if (!test.run) {
             outcome.status = TestStatus::failed;

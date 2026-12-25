@@ -8,7 +8,7 @@ Usage: ./Testing/run_tests.sh [-cor] [-perf]
 
 Options:
   -cor   Configure, build, and run correctness tests
-  -perf  Build and run the performance metadata probe
+  -perf  Build and run the performance tests
 
 With no options, both groups are selected.
 USAGE
