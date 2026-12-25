@@ -6,7 +6,7 @@ This is a path tracing engine built in C++ with CUDA, it has support for the fol
 - *Triangles* and *Spheres*, with a per-object material (albedo, emission, metallic with roughness, and transmission with index of refraction)
 - Perspective **and** Orthographic (yes!, wow! OrthoGraphic!!!) cameras with adjustable FOVs
 - Obj Reader and Gltf Readers
-- Some Command Line Flags: `-dn` debug normals, `-pro` progress output, `-perf` performance metrics
+- Some Command Line Flags: `-dn` debug normals, `-pro` progress output, `-perf` performance metrics, and `-hm` heatmap rendering
 - A Scene Cost Estimator which estimates the cost of a scene at different SPP (Samples Per Pixel)
 - A correctness testing suite with host-side and CUDA-backed tests using GoogleTest and CTest
 - An installer script (```./install.sh```) that downloads all needed dependencies, and downloads models using curl then converts them all to ```.glb```, then builds using cmake
@@ -14,24 +14,6 @@ This is a path tracing engine built in C++ with CUDA, it has support for the fol
 This is my passion project that is currently in development (when I have time)
 
 I have some long terms goals for this project (If you interested in learning about what those are please reach out :) (I wont bite) )
-
-## How To Run
-
-1. run ```./install.sh```
-2. Configure which scene to Render in ```Main.cpp```
-3. run ```cmake --build --preset release``` to compile the project
-4. run ```./build/Raytracer``` 
-  - You can add ```-perf``` (show timing metrics) or ```-pro``` (show progress while rendering) flags
-
-## In Progress | Whats next
-- Vulkan Capabilities
-- Scene Tools
-- clear coat material support
-- More in-depth performance testing
-- BVH visualization
-- Optimzatizations
-- Denoising | Upsampling
-- Make -pro use the better time like the scene estimator
 
 ## Examples
 
@@ -54,3 +36,22 @@ Rat Spin:
 Cornell box:
 
 ![Cornell box](outputs/CornellBox.jpg)
+
+## How To Run
+
+1. run ```./install.sh```
+2. Configure which scene to Render in ```Main.cpp```
+3. run ```cmake --build --preset release``` to compile the project
+4. run ```./build/Raytracer``` 
+  - You can add ```-perf``` (show timing metrics) or ```-pro``` (show progress while rendering) flags
+
+## In Progress | Whats next
+- Vulkan Capabilities
+- Scene Tools
+- clear coat material support
+- More in-depth performance testing
+- BVH visualization
+- Optimzatizations
+- Denoising | Upsampling
+- Make -pro use the better time like the scene estimator
+

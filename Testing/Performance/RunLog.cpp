@@ -2,12 +2,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include <chrono>
 #include <cmath>
-#include <ctime>
 #include <fstream>
-#include <iomanip>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -19,25 +15,6 @@ namespace Performance {
 namespace {
 
 using Json = nlohmann::json;
-
-std::string utcTimestamp() {
-    const auto now = std::chrono::system_clock::now();
-    const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(
-        now.time_since_epoch()
-    ) % 1000;
-    const std::time_t time = std::chrono::system_clock::to_time_t(now);
-
-    std::tm utc{};
-    if (gmtime_r(&time, &utc) == nullptr) {
-        throw std::runtime_error("Failed to convert run timestamp to UTC");
-    }
-
-    std::ostringstream timestamp;
-    timestamp << std::put_time(&utc, "%Y-%m-%dT%H:%M:%S")
-              << '.' << std::setfill('0') << std::setw(3) << milliseconds.count()
-              << 'Z';
-    return timestamp.str();
-}
 
 Json toJson(const MetricValue& value) {
     return std::visit([](const auto& metricValue) -> Json {
@@ -119,7 +96,6 @@ void appendRunLog(
 
     const Json record = {
         {"schema_version", 1},
-        {"timestamp_utc", utcTimestamp()},
         {"build_type", buildType},
         {"git", {
             {"commit", git.commitHash},

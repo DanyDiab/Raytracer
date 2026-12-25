@@ -156,7 +156,7 @@ Next, in order:
 
 ## Performance (initial runner)
 
-`PerformanceInfo` runs the explicit test registry, captures each test's parameters and metrics, and appends one JSON object per complete run to `Performance/PerformanceLog.jsonl`. Run-level Git and system metadata are stored once; each test result has its own name, parameter values, and named metrics with values and units. The initial Sponza test records the wall time for the complete `Camera::Render` call; scene loading is outside the timed interval. If a test throws or otherwise reports an error, the run aborts without appending a performance record.
+`PerformanceInfo` runs the explicit test registry, captures each test's parameters and metrics, and appends one JSON object per complete run to `Performance/PerformanceLog.jsonl`. Run-level Git and system metadata are stored once; each test result has its own name, relevant render settings, and named metrics with values and units. The initial Sponza test records the wall time for the complete `Camera::Render` call; scene loading is outside the timed interval. If a test throws or otherwise reports an error, the run aborts without appending a performance record.
 
 Use fixed scenes, rays, random seeds, and Release builds. Include both perspective and orthographic camera benchmarks for representative scenes. Start with small synthetic primitive sets, then add representative scenes. Do not run brute-force scans over production-sized scenes.
 

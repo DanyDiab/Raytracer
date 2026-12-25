@@ -44,8 +44,6 @@ struct ModelBounds {
 
 struct SponzaSceneSetup {
     Scenes::SceneInfo scene;
-    glm::vec3 cameraPosition;
-    glm::vec3 lookTarget;
 };
 
 ModelBounds getTriangleBounds(const Scenes::ScenePrimitives& primitives) {
@@ -129,9 +127,7 @@ SponzaSceneSetup makeSponzaScene(Scenes::ScenePrimitives primitives) {
             .primitives = std::move(primitives),
             .viewport = viewport,
             .camera = camera
-        },
-        .cameraPosition = cameraPosition,
-        .lookTarget = lookTarget
+        }
     };
 }
 
@@ -174,21 +170,11 @@ TestResult sponza10SppRender() {
     const double renderMilliseconds = std::chrono::duration<double, std::milli>(end - start).count();
     return TestResult{
         .parameters = {
-            {"scene", "Sponza", ""},
-            {"model_path", "Models/sponza.glb", ""},
-            {"projection", "perspective", ""},
             {"width", kWidth, "pixels"},
             {"height", kHeight, "pixels"},
             {"samples_per_pixel", kSamplesPerPixel, "samples/pixel"},
             {"max_bounces", kMaxBounces, "bounces"},
             {"field_of_view", kFieldOfView, "degrees"},
-            {"camera_position_x", setup.cameraPosition.x, "world_units"},
-            {"camera_position_y", setup.cameraPosition.y, "world_units"},
-            {"camera_position_z", setup.cameraPosition.z, "world_units"},
-            {"camera_target_x", setup.lookTarget.x, "world_units"},
-            {"camera_target_y", setup.lookTarget.y, "world_units"},
-            {"camera_target_z", setup.lookTarget.z, "world_units"},
-            {"seed", kSeed, ""},
             {"primitive_count", primitiveCount, "shapes"}
         },
         .metrics = {
