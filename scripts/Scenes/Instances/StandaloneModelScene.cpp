@@ -5,12 +5,14 @@
 #include "../../headers/Readers/ModelReader.hpp"
 
 #include <glm/common.hpp>
-#include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
+
+#include <algorithm>
 #include <cmath>
-#include <iostream>
+#include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <utility>
 
 namespace {
@@ -43,65 +45,52 @@ ModelBounds GetModelBounds(const Scenes::ScenePrimitives& model) {
     return bounds;
 }
 
-void AppendModel(
-    Scenes::ScenePrimitives& scene,
-    Scenes::ScenePrimitives model,
-    float scale,
-    const glm::vec3& translation,
-    const glm::quat& rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f)
-) {
-    const std::size_t materialOffset = scene.materialTable.size();
-    const std::size_t imageOffset = scene.imageTable.size();
-    const std::size_t textureOffset = scene.textureTable.size();
-
-    scene.imageTable.insert(
-        scene.imageTable.end(),
-        std::make_move_iterator(model.imageTable.begin()),
-        std::make_move_iterator(model.imageTable.end())
-    );
-
-    for (Raytracer::Texture texture : model.textureTable) {
-        if (texture.imageIndex >= 0) {
-            texture.imageIndex += static_cast<std::int32_t>(imageOffset);
-        }
-        scene.textureTable.push_back(texture);
-    }
-
-    for (Raytracer::Material material : model.materialTable) {
-        if (material.baseColorTextureIndex >= 0) {
-            material.baseColorTextureIndex += static_cast<std::int32_t>(textureOffset);
-        }
-        scene.materialTable.push_back(material);
-    }
-
-    for (Raytracer::Hittable& hittable : model.shapeList) {
-        if (hittable.materialIndex < model.materialTable.size()) {
-            hittable.materialIndex = static_cast<std::uint16_t>(
-                materialOffset + hittable.materialIndex
-            );
-        }
-
-        if (hittable.shapeType == Raytracer::SHAPE_TRIANGLE) {
-            Raytracer::Triangle& triangle = hittable.shape.triangle;
-            triangle.p1 = rotation * (triangle.p1 * scale) + translation;
-            triangle.p2 = rotation * (triangle.p2 * scale) + translation;
-            triangle.p3 = rotation * (triangle.p3 * scale) + translation;
-            triangle.p1Normal = rotation * triangle.p1Normal;
-            triangle.p2Normal = rotation * triangle.p2Normal;
-            triangle.p3Normal = rotation * triangle.p3Normal;
-        }
-
-        scene.shapeList.push_back(std::move(hittable));
-    }
-}
-
-}
+} // namespace
 
 Scenes::SceneInfo LoadStandaloneModelScene() {
     constexpr int width = 960;
     constexpr int height = 540;
+    constexpr int samplesPerPixel = 10;
+    constexpr int maxBounces = 16;
     constexpr float fieldOfView = 65.0f;
-    constexpr float warehouseScale = 0.01f;
+
+    Scenes::ScenePrimitives primitives =
+        FileOps::ModelReader::ReadModel("./Models/sponza.glb");
+    const ModelBounds bounds = GetModelBounds(primitives);
+    if (!bounds.hasGeometry) {
+        throw std::runtime_error("Sponza GLB contains no triangle geometry");
+    }
+
+    const glm::vec3 extent = bounds.max - bounds.min;
+    const glm::vec3 center = (bounds.min + bounds.max) * 0.5f;
+    const bool lookAlongX = extent.x > extent.z;
+    const float axisExtent = lookAlongX ? extent.x : extent.z;
+    if (!(axisExtent > 0.0f) || !(extent.y > 0.0f)) {
+        throw std::runtime_error("Sponza GLB has degenerate bounds");
+    }
+    const float lateralExtent = std::min(extent.x, extent.z);
+    if (!(lateralExtent > 0.0f)) {
+        throw std::runtime_error("Sponza GLB has degenerate horizontal bounds");
+    }
+
+    glm::vec3 cameraPosition = center;
+    glm::vec3 lookTarget = center;
+    if (lookAlongX) {
+        cameraPosition.x -= axisExtent * 0.18f;
+        lookTarget.x += axisExtent * 0.18f;
+    } else {
+        cameraPosition.z -= axisExtent * 0.18f;
+        lookTarget.z += axisExtent * 0.18f;
+    }
+    cameraPosition.y = bounds.min.y + extent.y * 0.12f;
+    lookTarget.y = bounds.min.y + extent.y * 0.32f;
+
+    const glm::vec3 direction = lookTarget - cameraPosition;
+    const float horizontalLength = std::sqrt(
+        direction.x * direction.x + direction.z * direction.z
+    );
+    const float pitch = std::atan2(-direction.y, horizontalLength);
+    const float yaw = std::atan2(direction.x, direction.z);
 
     const ViewportInfo viewport{
         .near = 0.001f,
@@ -109,118 +98,84 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         .width = width,
         .height = height
     };
-
     CamInfo cameraInfo{};
     cameraInfo.projection = {
         .projType = PERSPECTIVE,
         .fov = fieldOfView
     };
     cameraInfo.quality = {
-        .SamplesPerPixel = 10,
-        .maxNumBounces = 16
+        .SamplesPerPixel = samplesPerPixel,
+        .maxNumBounces = maxBounces
     };
 
-    Scenes::ScenePrimitives warehouse =
-        FileOps::ModelReader::ReadModel("./models/garage__warehouse.glb");
-    const ModelBounds warehouseBounds = GetModelBounds(warehouse);
-    if (!warehouseBounds.hasGeometry) {
-        std::cerr << "The warehouse model contains no triangle geometry.\n";
-    }
-
-    Scenes::ScenePrimitives primitives;
-    AppendModel(primitives, std::move(warehouse), warehouseScale, glm::vec3(0.0f));
-
-    Scenes::ScenePrimitives delorean =
-        FileOps::ModelReader::ReadModel("./models/1985_delorean_dmc-12_time_machine_bttf.glb");
-    const ModelBounds deloreanBounds = GetModelBounds(delorean);
-
-    // The warehouse GLB is authored in centimeters. Its circular display ring
-    // is centered at approximately (-351, -1010) in the warehouse's ground
-    // plane; the GLTF node transform in ModelReader has already made it Y-up.
-    const glm::vec3 ringCenter(
-        -3.51f,
-        0.12f, // top of the warehouse floor after converting centimeters to meters
-        -10.10f
-    );
-
-    glm::vec3 deloreanTranslation = ringCenter;
-    const glm::quat deloreanRotation = glm::angleAxis(
-        glm::radians(-150.0f),
-        glm::vec3(0.0f, 1.0f, 0.0f)
-    );
-    if (deloreanBounds.hasGeometry) {
-        const glm::vec3 deloreanCenter =
-            (deloreanBounds.min + deloreanBounds.max) * 0.5f;
-        const glm::vec3 desiredCenter = ringCenter + glm::vec3(-0.8f, 0.0f, 0.0f);
-        deloreanTranslation = desiredCenter - deloreanRotation * deloreanCenter;
-        deloreanTranslation.y = ringCenter.y - deloreanBounds.min.y;
-    } else {
-        std::cerr << "The DeLorean model contains no triangle geometry.\n";
-    }
-
-    AppendModel(
-        primitives,
-        std::move(delorean),
-        1.0f,
-        deloreanTranslation,
-        deloreanRotation
-    );
-
-    Raytracer::Hittable mirrorSphere(Raytracer::Sphere{
-        .radius = 0.49f,
-        .position = glm::vec3(-6.0f, 0.61f, -8.0f)
-    });
-    mirrorSphere.materialIndex = primitives.addMaterial({
-        .albedo = glm::vec3(1.0f),
-        .metallic = 0.9f,
-        .roughness = 0.06f,
-    });
-    primitives.shapeList.push_back(mirrorSphere);
-
-    const glm::vec3 cameraOrbitTarget(
-        ringCenter.x - 0.8f,
-        ringCenter.y + 0.85f,
-        ringCenter.z + 0.7f
-    );
-    const glm::vec3 cameraOrbitLookTarget(
-        ringCenter.x - 0.8f,
-        ringCenter.y + 0.85f,
-        ringCenter.z
-    );
-    constexpr float cameraOrbitRadius = 4.0f;
-    constexpr float cameraOrbitHeight = 1.6f;
-    constexpr float cameraOrbitDegreesPerSecond = 180.0f;
-    const glm::vec3 cameraPosition = cameraOrbitTarget
-        + glm::vec3(0.0f, cameraOrbitHeight, cameraOrbitRadius);
-    const glm::vec3 cameraDirection = cameraOrbitLookTarget - cameraPosition;
     Camera camera(
         viewport,
         cameraInfo,
         cameraPosition,
-        glm::quat(glm::vec3(
-            std::atan2(
-                -cameraDirection.y,
-                std::sqrt(
-                    cameraDirection.x * cameraDirection.x
-                    + cameraDirection.z * cameraDirection.z
-                )
-            ),
-            glm::radians(180.0f),
-            0.0f
-        ))
+        glm::quat(glm::vec3(pitch, yaw, 0.0f))
     );
+
+    const glm::vec3 forwardAxis = lookAlongX
+        ? glm::vec3(1.0f, 0.0f, 0.0f)
+        : glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 sideAxis = lookAlongX
+        ? glm::vec3(0.0f, 0.0f, 1.0f)
+        : glm::vec3(1.0f, 0.0f, 0.0f);
+    const float lightRadius = lateralExtent * 0.025f;
+    glm::vec3 lightCenter = center + forwardAxis * (axisExtent * 0.04f);
+    lightCenter.y = bounds.min.y + extent.y * 0.12f + lightRadius;
+    const float lightStackSpacing = lightRadius * 2.5f;
+
+    const auto addEmissiveSphere = [&primitives, lightRadius](
+        const glm::vec3& position,
+        const glm::vec3& emittedColor
+    ) {
+        const std::uint16_t materialIndex = primitives.addMaterial({
+            .albedo = glm::vec3(1.0f),
+            .emittedColor = emittedColor
+        });
+        Raytracer::Hittable sphereHit(Raytracer::Sphere{
+            .radius = lightRadius,
+            .position = position
+        });
+        sphereHit.materialIndex = materialIndex;
+        primitives.shapeList.push_back(sphereHit);
+    };
+
+    addEmissiveSphere(
+        lightCenter,
+        glm::vec3(8.0f, 0.15f, 0.15f)
+    );
+    addEmissiveSphere(
+        lightCenter + glm::vec3(0.0f, lightStackSpacing, 0.0f),
+        glm::vec3(8.0f)
+    );
+    addEmissiveSphere(
+        lightCenter + glm::vec3(0.0f, lightStackSpacing * 2.0f, 0.0f),
+        glm::vec3(0.15f, 8.0f, 0.15f)
+    );
+
+    const float glassRadius = lightRadius * 1.35f;
+    glm::vec3 glassPosition = center
+        + forwardAxis * (axisExtent * 0.10f)
+        + sideAxis * (lightRadius * 5.0f);
+    glassPosition.y = bounds.min.y + glassRadius;
+    const std::uint16_t glassMaterial = primitives.addMaterial({
+        .albedo = glm::vec3(0.98f),
+        .roughness = 0.0f,
+        .transmission = 0.0f
+    });
+    Raytracer::Hittable glassSphere(Raytracer::Sphere{
+        .radius = glassRadius,
+        .position = glassPosition
+    });
+    glassSphere.materialIndex = glassMaterial;
+    primitives.shapeList.push_back(glassSphere);
 
     return Scenes::SceneInfo{
         .primitives = std::move(primitives),
         .viewport = viewport,
         .camera = camera,
-        .cameraOrbitEnabled = true,
-        .cameraOrbitTarget = cameraOrbitTarget,
-        .cameraOrbitLookTarget = cameraOrbitLookTarget,
-        .cameraOrbitRadius = cameraOrbitRadius,
-        .cameraOrbitHeight = cameraOrbitHeight,
-        .cameraOrbitAngleRadians = 0.0f,
-        .cameraOrbitDegreesPerSecond = cameraOrbitDegreesPerSecond,
-        .exposure = 1.0f,
+        .exposure = 1.0f
     };
 }
