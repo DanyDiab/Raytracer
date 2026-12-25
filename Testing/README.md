@@ -47,7 +47,7 @@ The first four implementation steps are in place:
 
 - CMake has CTest and a pinned GoogleTest dependency (`v1.15.2`), enabled through `BUILD_TESTING`.
 - The `testing` configure, build, and test presets use the separate `build-testing/` directory.
-- `run_tests.sh` implements the launcher options described above; `-perf` runs `PerformanceInfo` and appends its test results and metadata to the JSONL log.
+- `run_tests.sh` implements the launcher options described above; `-perf` runs `PerformanceInfo` and appends its benchmark parameters, metrics, and metadata to the JSONL log.
 - CUDA test helpers wrap the device AABB, triangle, sphere, BVH, and brute-force intersection functions. `DeviceAvailable()` lets CUDA tests skip when no runtime device is available.
 - Host and CUDA correctness targets are registered with CTest labels `correctness;host` and `correctness;cuda`.
 - The initial deterministic AABB, triangle, and BVH-vs-brute-force tests are implemented. The empty-BVH case also required making BVH construction and traversal handle empty input safely.
@@ -156,7 +156,7 @@ Next, in order:
 
 ## Performance (initial runner)
 
-`PerformanceInfo` runs the explicit test registry, captures each test's parameters, metrics, or failure, and appends one JSON object per complete run to `Performance/PerformanceLog.jsonl`. Run-level Git and system metadata are stored once; each test result has its own name, status, parameter values, and named metrics with values and units. The initial Sponza test records the wall time for the complete `Camera::Render` call; scene loading is outside the timed interval.
+`PerformanceInfo` runs the explicit test registry, captures each test's parameters and metrics, and appends one JSON object per complete run to `Performance/PerformanceLog.jsonl`. Run-level Git and system metadata are stored once; each test result has its own name, parameter values, and named metrics with values and units. The initial Sponza test records the wall time for the complete `Camera::Render` call; scene loading is outside the timed interval. If a test throws or otherwise reports an error, the run aborts without appending a performance record.
 
 Use fixed scenes, rays, random seeds, and Release builds. Include both perspective and orthographic camera benchmarks for representative scenes. Start with small synthetic primitive sets, then add representative scenes. Do not run brute-force scans over production-sized scenes.
 

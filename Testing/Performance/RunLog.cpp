@@ -91,16 +91,11 @@ Json makeNamedValuesJson(const std::vector<Metric>& values, const std::string& t
 }
 
 Json makeTestJson(const TestOutcome& test) {
-    Json result = {
+    return {
         {"name", test.name},
-        {"status", test.status == TestStatus::passed ? "passed" : "failed"},
         {"parameters", makeNamedValuesJson(test.result.parameters, test.name)},
         {"metrics", makeNamedValuesJson(test.result.metrics, test.name)}
     };
-    if (test.status == TestStatus::failed) {
-        result["error"] = test.error;
-    }
-    return result;
 }
 
 } // namespace
@@ -113,12 +108,13 @@ void appendRunLog(
     const std::vector<TestOutcome>& tests
 ) {
     Json testRecords = Json::array();
-    std::size_t failedTests = 0;
     for (const TestOutcome& test : tests) {
-        testRecords.push_back(makeTestJson(test));
         if (test.status == TestStatus::failed) {
-            ++failedTests;
+            throw std::runtime_error(
+                "Refusing to log failed performance test '" + test.name + "': " + test.error
+            );
         }
+        testRecords.push_back(makeTestJson(test));
     }
 
     const Json record = {
@@ -130,9 +126,6 @@ void appendRunLog(
             {"dirty", git.isDirty}
         }},
         {"system", makeSystemInfoJson(system)},
-        {"status", failedTests == 0 ? "passed" : "failed"},
-        {"test_count", tests.size()},
-        {"failed_test_count", failedTests},
         {"tests", std::move(testRecords)}
     };
 

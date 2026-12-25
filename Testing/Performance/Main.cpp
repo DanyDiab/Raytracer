@@ -44,11 +44,12 @@ int main() {
     const std::vector<Performance::TestOutcome> testOutcomes =
         Performance::runTests(Performance::getPerformanceTests());
 
-    bool testsPassed = true;
     for (const Performance::TestOutcome& test : testOutcomes) {
-        const bool passed = test.status == Performance::TestStatus::passed;
-        testsPassed = testsPassed && passed;
-        std::cout << "Test " << test.name << ": " << (passed ? "passed" : "failed") << '\n';
+        if (test.status == Performance::TestStatus::failed) {
+            throw std::runtime_error(
+                "Performance test '" + test.name + "' failed: " + test.error
+            );
+        }
         for (const Performance::Metric& metric : test.result.metrics) {
             std::cout << "  " << metric.name << ": ";
             std::visit([](const auto& value) { std::cout << value; }, metric.value);
@@ -56,9 +57,6 @@ int main() {
                 std::cout << ' ' << metric.unit;
             }
             std::cout << '\n';
-        }
-        if (!passed) {
-            std::cerr << "  Error: " << test.error << '\n';
         }
     }
 
@@ -70,5 +68,5 @@ int main() {
         testOutcomes
     );
 
-    return testsPassed ? 0 : 1;
+    return 0;
 }
