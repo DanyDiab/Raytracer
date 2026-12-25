@@ -174,7 +174,6 @@ TestResult sponza10SppRender() {
             {"height", kHeight, "pixels"},
             {"samples_per_pixel", kSamplesPerPixel, "samples/pixel"},
             {"max_bounces", kMaxBounces, "bounces"},
-            {"field_of_view", kFieldOfView, "degrees"},
             {"primitive_count", primitiveCount, "shapes"}
         },
         .metrics = {
