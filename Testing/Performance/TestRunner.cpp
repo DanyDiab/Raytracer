@@ -1,0 +1,39 @@
+#include "TestRunner.hpp"
+
+#include <exception>
+#include <utility>
+
+namespace Performance {
+
+std::vector<TestOutcome> runTests(const std::vector<TestCase>& tests) {
+    std::vector<TestOutcome> outcomes;
+    outcomes.reserve(tests.size());
+
+    for (const TestCase& test : tests) {
+        TestOutcome outcome;
+        outcome.name = test.name;
+
+        if (!test.run) {
+            outcome.status = TestStatus::failed;
+            outcome.error = "Test has no function";
+            outcomes.push_back(std::move(outcome));
+            continue;
+        }
+
+        try {
+            outcome.result = test.run();
+        } catch (const std::exception& exception) {
+            outcome.status = TestStatus::failed;
+            outcome.error = exception.what();
+        } catch (...) {
+            outcome.status = TestStatus::failed;
+            outcome.error = "Unknown exception";
+        }
+
+        outcomes.push_back(std::move(outcome));
+    }
+
+    return outcomes;
+}
+
+} // namespace Performance

@@ -52,6 +52,17 @@ if(BUILD_TESTING)
     FetchContent_MakeAvailable(googletest)
 endif()
 
+find_package(nlohmann_json 3.11.3 QUIET)
+if(NOT TARGET nlohmann_json::nlohmann_json)
+    FetchContent_Declare(
+        nlohmann_json
+        GIT_REPOSITORY https://github.com/nlohmann/json.git
+        GIT_TAG v3.11.3
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(nlohmann_json)
+endif()
+
 FetchContent_Declare(
     fastgltf
     GIT_REPOSITORY https://github.com/spnda/fastgltf.git
@@ -169,9 +180,22 @@ endif()
 
 add_executable(PerformanceInfo
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Main.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/CommandRunner.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/GitInfo.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/SystemInfo.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestRegistry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestRunner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/RunLog.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestInstances/tempTest.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/CommandRunner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/GitInfo.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/SystemInfo.cpp"
+)
+target_include_directories(PerformanceInfo PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util"
+)
+target_link_libraries(PerformanceInfo PRIVATE nlohmann_json::nlohmann_json)
+target_compile_definitions(PerformanceInfo PRIVATE
+    "PERFORMANCE_LOG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/PerformanceLog.jsonl\""
+    "PERFORMANCE_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\""
 )
 
 add_executable(Raytracer
