@@ -138,9 +138,18 @@ __device__ Raytracer::HitRecord BVH::trace(
             continue;
         }
 
-        // add left and right child
-        stack[stackPtr++] = root.childStart;
-        stack[stackPtr++] = root.childStart + 1;
+        // add closer child first
+        float box1Dist = nodes[root.childStart].aabb.RayCollide(ray);
+        float box2Dist = nodes[root.childStart + 1].aabb.RayCollide(ray);
+
+        int child1Closer = box1Dist < box2Dist ? 1 : 0; 
+        int child2Closer = box2Dist < box1Dist ? 1 : 0;
+        
+        int child1 = root.childStart + child1Closer; 
+        int child2 = root.childStart + child2Closer;
+        
+        stack[stackPtr++] = child1;
+        stack[stackPtr++] = child2;
     }
 
     if(closestRecord.hitDistance < INFINITY){
