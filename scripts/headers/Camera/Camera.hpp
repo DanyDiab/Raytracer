@@ -5,6 +5,7 @@
 #include "../Util/Transform.hpp"
 #include "../Hittables/Hittable.cuh"
 #include "CamInfo.hpp"
+#include "CameraRayGenerationInfo.hpp"
 
 #include <cuda_runtime.h>
 #include <glm/vec3.hpp>
@@ -38,6 +39,8 @@ class Camera{
             int renderingFlags,
             std::optional<unsigned long long> seed = std::nullopt
         );
+
+        CameraRayGenerationInfo GetRayGenerationInfo() const;
 
     private:
         Raytracer::Transform transform;

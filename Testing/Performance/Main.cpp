@@ -41,8 +41,9 @@ int main() {
     if(git.isDirty){
         throw std::runtime_error("Working Tree Is Dirty! Please make a commit to run performance tests!");
     }
+    const Performance::PerformanceConfig config;
     const std::vector<Performance::TestOutcome> testOutcomes =
-        Performance::runTests(Performance::getPerformanceTests());
+        Performance::runTests(Performance::getPerformanceTests(config));
 
     for (const Performance::TestOutcome& test : testOutcomes) {
         if (test.status == Performance::TestStatus::failed) {

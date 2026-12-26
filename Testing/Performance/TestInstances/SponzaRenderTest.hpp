@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Util/TestTypes.hpp"
+#include "PerformanceScene.hpp"
 
 namespace Performance::TestInstances {
 
-TestResult sponza10SppRender();
+PerformanceScene loadSponzaScene(const PerformanceConfig& config);
 
 } // namespace Performance::TestInstances

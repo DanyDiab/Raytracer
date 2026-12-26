@@ -67,6 +67,23 @@ Camera::Camera(ViewportInfo vi, CamInfo camInfo, glm::vec3 pos, glm::quat rot){
     this->camInfo = camInfo;
 }
 
+CameraRayGenerationInfo Camera::GetRayGenerationInfo() const {
+    const int width = viewportInfo.width;
+    const int height = viewportInfo.height;
+    return CameraRayGenerationInfo{
+        .forward = transform.forward(),
+        .right = transform.right(),
+        .up = transform.up(),
+        .camPos = transform.position,
+        .leftOffset = transform.position.x - (width / 2.0f),
+        .botOffset = transform.position.y - (height / 2.0f),
+        .width = width,
+        .height = height,
+        .useJitter = true,
+        .camInfo = camInfo
+    };
+}
+
 __global__ void RenderPass(
     int numRays,
     glm::vec3* colors,

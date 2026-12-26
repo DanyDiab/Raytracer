@@ -1,18 +1,14 @@
 #include "SponzaRenderTest.hpp"
 
 #include "Camera/Camera.hpp"
-#include "Camera/RenderFlags.hpp"
 #include "Readers/ModelReader.hpp"
-#include "Scenes/SceneInfo.hpp"
 
-#include <cuda_runtime.h>
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <limits>
@@ -29,21 +25,12 @@ namespace Performance::TestInstances {
 
 namespace {
 
-constexpr int kWidth = 960;
-constexpr int kHeight = 540;
-constexpr int kSamplesPerPixel = 10;
-constexpr int kMaxBounces = 16;
 constexpr float kFieldOfView = 65.0f;
-constexpr unsigned long long kSeed = 20250308ULL;
 
 struct ModelBounds {
     glm::vec3 min;
     glm::vec3 max;
     bool hasGeometry = false;
-};
-
-struct SponzaSceneSetup {
-    Scenes::SceneInfo scene;
 };
 
 ModelBounds getTriangleBounds(const Scenes::ScenePrimitives& primitives) {
@@ -67,7 +54,10 @@ ModelBounds getTriangleBounds(const Scenes::ScenePrimitives& primitives) {
     return bounds;
 }
 
-SponzaSceneSetup makeSponzaScene(Scenes::ScenePrimitives primitives) {
+PerformanceScene makeSponzaScene(
+    Scenes::ScenePrimitives primitives,
+    const PerformanceConfig& config
+) {
     const ModelBounds bounds = getTriangleBounds(primitives);
     if (!bounds.hasGeometry) {
         throw std::runtime_error("Sponza GLB contains no triangle geometry");
@@ -103,17 +93,17 @@ SponzaSceneSetup makeSponzaScene(Scenes::ScenePrimitives primitives) {
     const ViewportInfo viewport{
         .near = 0.001f,
         .far = 20000.0f,
-        .width = kWidth,
-        .height = kHeight
+        .width = config.width,
+        .height = config.height
     };
     CamInfo cameraInfo{};
     cameraInfo.projection = {
-        .projType = PERSPECTIVE,
+        .projType = config.projection,
         .fov = kFieldOfView
     };
     cameraInfo.quality = {
-        .SamplesPerPixel = kSamplesPerPixel,
-        .maxNumBounces = kMaxBounces
+        .SamplesPerPixel = config.samplesPerPixel,
+        .maxNumBounces = config.maxBounces
     };
 
     Camera camera(
@@ -122,29 +112,21 @@ SponzaSceneSetup makeSponzaScene(Scenes::ScenePrimitives primitives) {
         cameraPosition,
         glm::quat(glm::vec3(pitch, yaw, 0.0f))
     );
-    return SponzaSceneSetup{
+    const std::size_t primitiveCount = primitives.shapeList.size();
+    return PerformanceScene{
+        .name = "sponza",
         .scene = Scenes::SceneInfo{
             .primitives = std::move(primitives),
             .viewport = viewport,
             .camera = camera
-        }
+        },
+        .primitiveCount = primitiveCount
     };
 }
 
 } // namespace
 
-TestResult sponza10SppRender() {
-    int deviceCount = 0;
-    const cudaError_t cudaStatus = cudaGetDeviceCount(&deviceCount);
-    if (cudaStatus != cudaSuccess) {
-        throw std::runtime_error(
-            "Could not query CUDA devices: " + std::string(cudaGetErrorString(cudaStatus))
-        );
-    }
-    if (deviceCount == 0) {
-        throw std::runtime_error("Sponza render benchmark requires a CUDA device");
-    }
-
+PerformanceScene loadSponzaScene(const PerformanceConfig& config) {
     const std::filesystem::path modelPath =
         std::filesystem::path(RAYTRACER_MODEL_DIR) / "sponza.glb";
     if (!std::filesystem::is_regular_file(modelPath)) {
@@ -152,34 +134,7 @@ TestResult sponza10SppRender() {
     }
 
     Scenes::ScenePrimitives primitives = FileOps::ModelReader::ReadModel(modelPath.string());
-    const std::size_t primitiveCount = primitives.shapeList.size();
-    SponzaSceneSetup setup = makeSponzaScene(std::move(primitives));
-
-    const auto start = std::chrono::steady_clock::now();
-    const std::vector<glm::vec3> pixels = setup.scene.camera.Render(
-        setup.scene,
-        Flags::bitFor("-pro"),
-        kSeed
-    );
-    const auto end = std::chrono::steady_clock::now();
-
-    if (pixels.size() != static_cast<std::size_t>(kWidth * kHeight)) {
-        throw std::runtime_error("Sponza render returned an unexpected pixel count");
-    }
-
-    const double renderMilliseconds = std::chrono::duration<double, std::milli>(end - start).count();
-    return TestResult{
-        .parameters = {
-            {"width", kWidth, "pixels"},
-            {"height", kHeight, "pixels"},
-            {"samples_per_pixel", kSamplesPerPixel, "samples/pixel"},
-            {"max_bounces", kMaxBounces, "bounces"},
-            {"primitive_count", primitiveCount, "shapes"}
-        },
-        .metrics = {
-            {"render_call_wall_ms", renderMilliseconds, "ms"}
-        }
-    };
+    return makeSponzaScene(std::move(primitives), config);
 }
 
 } // namespace Performance::TestInstances
