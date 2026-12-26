@@ -176,7 +176,7 @@ The initial measurement set for every scene is:
 
 The counter-enabled pass is diagnostic and must not be used as the render timing result. Use the same render settings and seed for each scene's count and timing passes. Scene loading is shared setup and excluded from these measurements unless scene-load time is deliberately added as its own metric. The current Sponza benchmark disables `-pro` so progress callbacks do not perturb its timing.
 
-The registry currently profiles Sponza and the dragon.glb Cornell box with perspective cameras. Keep common settings fixed for comparisons where practical, and include each scene's name and primitive count in the results. Scene-to-scene timing still reflects differences in visible geometry and materials, so use traversal counts to help explain those timing differences rather than treating scene identity as the only changed variable.
+The registry currently profiles Sponza and the dragon.glb Cornell box with perspective cameras. Each result name includes the loaded scene's primitive count (for example, `sponza_500000`), and the parameters also record the scene name and primitive count. Keep common settings fixed for comparisons where practical. Scene-to-scene timing still reflects differences in visible geometry and materials, so use traversal counts to help explain those timing differences rather than treating scene identity as the only changed variable.
 
 Use fixed scenes, perspective camera rays, random seeds, and Release builds for these performance profiles. Start with small synthetic primitive sets, then add representative scenes. Do not run brute-force scans over production-sized scenes.
 

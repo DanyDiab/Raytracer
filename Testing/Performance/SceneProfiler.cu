@@ -290,7 +290,8 @@ TestResult profileScene(const PerformanceConfig& config, const PerformanceSceneL
             {"camera_render_end_to_end_wall_ms", std::chrono::duration<double, std::milli>(
                 renderEnd - renderStart
             ).count(), "ms"}
-        }
+        },
+        .testName = scene.name + "_" + std::to_string(scene.primitiveCount)
     };
 }
 

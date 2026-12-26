@@ -52,6 +52,7 @@ private:
 struct TestResult {
     std::vector<Metric> parameters;
     std::vector<Metric> metrics;
+    std::string testName;
 };
 
 using TestFunction = std::function<TestResult()>;

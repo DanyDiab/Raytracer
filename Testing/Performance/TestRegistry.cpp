@@ -19,7 +19,7 @@ std::vector<TestCase> getPerformanceTests(const PerformanceConfig& config) {
         PerformanceConfig sceneConfig = config;
         sceneConfig.projection = PERSPECTIVE;
         tests.push_back({
-            std::string(sceneName) + "_perspective",
+            sceneName,
             [loader, sceneConfig]() {
                 return profileScene(sceneConfig, loader);
             }

@@ -24,6 +24,10 @@ std::vector<TestOutcome> runTests(const std::vector<TestCase>& tests) {
 
         try {
             outcome.result = test.run();
+            if (!outcome.result.testName.empty()) {
+                outcome.name = outcome.result.testName;
+                std::cout << "Performance test result name: " << outcome.name << std::endl;
+            }
         } catch (const std::exception& exception) {
             outcome.status = TestStatus::failed;
             outcome.error = exception.what();
