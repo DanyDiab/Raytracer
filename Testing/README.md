@@ -84,7 +84,7 @@ To list registered tests:
 ctest --test-dir build-testing -N
 ```
 
-The current correctness suite contains 30 tests: eight host tests and 22 CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. The performance runner records BVH build time, counter-pass GPU setup and kernel time, AABB/primitive/hit traversal totals and normalized rates, and end-to-end camera render time for each registered perspective scene profile. Scene loading is outside the measured intervals.
+The current correctness suite contains 30 tests: eight host tests and 22 CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. The performance runner records BVH build time, AABB/primitive/hit traversal totals and normalized rates, and end-to-end camera render time for each registered perspective scene profile. Scene loading is outside the measured intervals.
 
 ### Adding tests
 
@@ -183,7 +183,7 @@ Use fixed scenes, perspective camera rays, random seeds, and Release builds for 
 Record:
 
 - Scene/fixture name, projection type, primitive count, resolution, samples, and bounce limit
-- Scene-load, BVH-build, GPU-setup, and render times
+- BVH-build and end-to-end camera render times
 - AABB tests and primitive tests per ray, ideally separated by bounce
 - Optional BVH diagnostics such as node count, leaf occupancy, depth distribution, SAH estimate, and child-bound overlap. Treat these as diagnostic metrics, not correctness pass/fail checks.
 - Build type, GPU/CPU, commit hash, and whether the working tree was dirty

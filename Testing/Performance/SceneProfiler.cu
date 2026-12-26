@@ -51,8 +51,6 @@ struct TraversalTotals {
     std::uint64_t primitiveTests = 0;
     std::uint64_t primitiveHits = 0;
     std::uint64_t tracedRays = 0;
-    double setupMilliseconds = 0.0;
-    double kernelMilliseconds = 0.0;
 };
 
 __global__ void countScenePaths(
@@ -150,7 +148,6 @@ TraversalTotals countTraversals(
     }
 
     const int numPixels = config.width * config.height;
-    const auto setupStart = std::chrono::steady_clock::now();
     DeviceBuffer<BVH::BVHNode> deviceNodes(bvh.nodes.size());
     DeviceBuffer<Raytracer::Hittable> devicePrimitives(bvh.primitives.size());
     DeviceBuffer<Raytracer::Material> deviceMaterials(scene.scene.primitives.materialTable.size());
@@ -177,75 +174,50 @@ TraversalTotals countTraversals(
     PRNG::initRandStates<<<blocks, threads>>>(config.seed, randomStates.get(), numPixels);
     checkCuda(cudaGetLastError(), "Initialize traversal random states");
     checkCuda(cudaDeviceSynchronize(), "Synchronize traversal random-state setup");
-    const auto setupEnd = std::chrono::steady_clock::now();
 
-    cudaEvent_t startEvent = nullptr;
-    cudaEvent_t endEvent = nullptr;
-    checkCuda(cudaEventCreate(&startEvent), "Create traversal start event");
-    try {
-        checkCuda(cudaEventCreate(&endEvent), "Create traversal end event");
-        const CameraRayGenerationInfo cameraInfo = scene.scene.camera.GetRayGenerationInfo();
-        checkCuda(cudaEventRecord(startEvent), "Record traversal start event");
-        countScenePaths<<<blocks, threads>>>(
-            numPixels,
-            config.samplesPerPixel,
-            config.maxBounces,
-            cameraInfo,
-            deviceNodes.get(),
-            devicePrimitives.get(),
-            deviceMaterials.get(),
-            randomStates.get(),
-            deviceAabbTotals.get(),
-            devicePrimitiveTotals.get(),
-            deviceHitTotals.get(),
-            deviceRayTotals.get()
-        );
-        checkCuda(cudaGetLastError(), "Launch traversal counter pass");
-        checkCuda(cudaEventRecord(endEvent), "Record traversal end event");
-        checkCuda(cudaEventSynchronize(endEvent), "Synchronize traversal counter pass");
+    const CameraRayGenerationInfo cameraInfo = scene.scene.camera.GetRayGenerationInfo();
+    countScenePaths<<<blocks, threads>>>(
+        numPixels,
+        config.samplesPerPixel,
+        config.maxBounces,
+        cameraInfo,
+        deviceNodes.get(),
+        devicePrimitives.get(),
+        deviceMaterials.get(),
+        randomStates.get(),
+        deviceAabbTotals.get(),
+        devicePrimitiveTotals.get(),
+        deviceHitTotals.get(),
+        deviceRayTotals.get()
+    );
+    checkCuda(cudaGetLastError(), "Launch traversal counter pass");
+    checkCuda(cudaDeviceSynchronize(), "Synchronize traversal counter pass");
 
-        TraversalTotals totals;
-        float kernelMilliseconds = 0.0f;
-        checkCuda(cudaEventElapsedTime(
-            &kernelMilliseconds, startEvent, endEvent
-        ), "Measure traversal counter pass");
-        totals.kernelMilliseconds = kernelMilliseconds;
-        totals.setupMilliseconds = std::chrono::duration<double, std::milli>(
-            setupEnd - setupStart
-        ).count();
-
-        std::vector<std::uint64_t> aabbCounts(static_cast<std::size_t>(numPixels));
-        std::vector<std::uint64_t> primitiveCounts(static_cast<std::size_t>(numPixels));
-        std::vector<std::uint64_t> hitCounts(static_cast<std::size_t>(numPixels));
-        std::vector<std::uint64_t> rayCounts(static_cast<std::size_t>(numPixels));
-        checkCuda(cudaMemcpy(
-            aabbCounts.data(), deviceAabbTotals.get(), aabbCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
-        ), "Read AABB traversal counts");
-        checkCuda(cudaMemcpy(
-            primitiveCounts.data(), devicePrimitiveTotals.get(),
-            primitiveCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
-        ), "Read primitive traversal counts");
-        checkCuda(cudaMemcpy(
-            hitCounts.data(), deviceHitTotals.get(), hitCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
-        ), "Read primitive hit counts");
-        checkCuda(cudaMemcpy(
-            rayCounts.data(), deviceRayTotals.get(), rayCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
-        ), "Read traced path-ray counts");
-        for (std::size_t index = 0; index < aabbCounts.size(); ++index) {
-            totals.aabbTests += aabbCounts[index];
-            totals.primitiveTests += primitiveCounts[index];
-            totals.primitiveHits += hitCounts[index];
-            totals.tracedRays += rayCounts[index];
-        }
-
-        cudaEventDestroy(startEvent);
-        cudaEventDestroy(endEvent);
-        return totals;
-    } catch (...) {
-        if (startEvent != nullptr) cudaEventDestroy(startEvent);
-        if (endEvent != nullptr) cudaEventDestroy(endEvent);
-        throw;
+    TraversalTotals totals;
+    std::vector<std::uint64_t> aabbCounts(static_cast<std::size_t>(numPixels));
+    std::vector<std::uint64_t> primitiveCounts(static_cast<std::size_t>(numPixels));
+    std::vector<std::uint64_t> hitCounts(static_cast<std::size_t>(numPixels));
+    std::vector<std::uint64_t> rayCounts(static_cast<std::size_t>(numPixels));
+    checkCuda(cudaMemcpy(
+        aabbCounts.data(), deviceAabbTotals.get(), aabbCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
+    ), "Read AABB traversal counts");
+    checkCuda(cudaMemcpy(
+        primitiveCounts.data(), devicePrimitiveTotals.get(),
+        primitiveCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
+    ), "Read primitive traversal counts");
+    checkCuda(cudaMemcpy(
+        hitCounts.data(), deviceHitTotals.get(), hitCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
+    ), "Read primitive hit counts");
+    checkCuda(cudaMemcpy(
+        rayCounts.data(), deviceRayTotals.get(), rayCounts.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost
+    ), "Read traced path-ray counts");
+    for (std::size_t index = 0; index < aabbCounts.size(); ++index) {
+        totals.aabbTests += aabbCounts[index];
+        totals.primitiveTests += primitiveCounts[index];
+        totals.primitiveHits += hitCounts[index];
+        totals.tracedRays += rayCounts[index];
     }
+    return totals;
 }
 
 const char* projectionName(ProjectionType projection) {
@@ -305,8 +277,6 @@ TestResult profileScene(const PerformanceConfig& config, const PerformanceSceneL
             {"bvh_build_wall_ms", bvhBuildMilliseconds, "ms"},
             {"bvh_node_count", bvh.nodes.size(), "nodes"},
             {"bvh_primitive_count", bvh.primitives.size(), "shapes"},
-            {"counter_pass_gpu_setup_wall_ms", traversal.setupMilliseconds, "ms"},
-            {"counter_pass_kernel_ms", traversal.kernelMilliseconds, "ms"},
             {"camera_path_samples", cameraPathSamples, "samples"},
             {"traced_path_rays", traversal.tracedRays, "rays"},
             {"aabb_tests_total", traversal.aabbTests, "tests"},
