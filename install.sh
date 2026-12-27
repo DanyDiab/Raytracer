@@ -135,12 +135,16 @@ fi
 printf 'Using CMake %s\n' "$CMAKE_VERSION"
 
 HOST_CXX="$(command -v g++)"
+CUDA_COMPILER="$(command -v nvcc)"
 CMAKE_CONFIGURE=(cmake --preset release)
 if [[ "$(cmake --help)" == *"--fresh"* ]]; then
     CMAKE_CONFIGURE=(cmake --fresh --preset release)
 fi
 
-"${CMAKE_CONFIGURE[@]}" "-DCMAKE_CUDA_HOST_COMPILER=$HOST_CXX"
+"${CMAKE_CONFIGURE[@]}" \
+    "-DCMAKE_CUDA_HOST_COMPILER=$HOST_CXX" \
+    "-DCMAKE_CUDA_COMPILER=$CUDA_COMPILER" \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build --preset release --parallel
 bash "$PROJECT_ROOT/ModelDownloader/runner.sh"
 
