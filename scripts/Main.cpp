@@ -22,7 +22,7 @@ const std::string frameDir = "./Frames/Sponza/";
 void renderFrames(int argc, char** argv){
     int renderingFlags = Flags::ProcessFlags(argc, argv);
 
-    Scenes::SceneList sceneToLoad = Scenes::SceneList::STANDALONEMODEL;
+    Scenes::SceneList sceneToLoad = Scenes::SceneList::CORNELLBOXTEST;
     Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
 
     for(int i = 0; i < numFrames; i++){
