@@ -55,10 +55,10 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     constexpr float fieldOfView = 65.0f;
 
     Scenes::ScenePrimitives primitives =
-        FileOps::ModelReader::ReadModel("./Models/sponza.glb");
+        FileOps::ModelReader::ReadModel("./Models/ToyCar.glb");
     const ModelBounds bounds = GetModelBounds(primitives);
     if (!bounds.hasGeometry) {
-        throw std::runtime_error("Sponza GLB contains no triangle geometry");
+        throw std::runtime_error("Model contains no triangle geometry");
     }
 
     const glm::vec3 extent = bounds.max - bounds.min;
@@ -66,11 +66,11 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     const bool lookAlongX = extent.x > extent.z;
     const float axisExtent = lookAlongX ? extent.x : extent.z;
     if (!(axisExtent > 0.0f) || !(extent.y > 0.0f)) {
-        throw std::runtime_error("Sponza GLB has degenerate bounds");
+        throw std::runtime_error("Model has degenerate bounds");
     }
     const float lateralExtent = std::min(extent.x, extent.z);
     if (!(lateralExtent > 0.0f)) {
-        throw std::runtime_error("Sponza GLB has degenerate horizontal bounds");
+        throw std::runtime_error("Model has degenerate horizontal bounds");
     }
 
     glm::vec3 cameraPosition = center;
@@ -123,37 +123,18 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         : glm::vec3(1.0f, 0.0f, 0.0f);
     const float lightRadius = lateralExtent * 0.025f;
     glm::vec3 lightCenter = center + forwardAxis * (axisExtent * 0.04f);
-    lightCenter.y = bounds.min.y + extent.y * 0.12f + lightRadius;
-    const float lightStackSpacing = lightRadius * 2.5f;
+    lightCenter.y = bounds.max.y + lateralExtent * 0.75f;
 
-    const auto addEmissiveSphere = [&primitives, lightRadius](
-        const glm::vec3& position,
-        const glm::vec3& emittedColor
-    ) {
-        const std::uint16_t materialIndex = primitives.addMaterial({
-            .albedo = glm::vec3(1.0f),
-            .emittedColor = emittedColor
-        });
-        Raytracer::Hittable sphereHit(Raytracer::Sphere{
-            .radius = lightRadius,
-            .position = position
-        });
-        sphereHit.materialIndex = materialIndex;
-        primitives.shapeList.push_back(sphereHit);
-    };
-
-    addEmissiveSphere(
-        lightCenter,
-        glm::vec3(8.0f, 0.15f, 0.15f)
-    );
-    addEmissiveSphere(
-        lightCenter + glm::vec3(0.0f, lightStackSpacing, 0.0f),
-        glm::vec3(8.0f)
-    );
-    addEmissiveSphere(
-        lightCenter + glm::vec3(0.0f, lightStackSpacing * 2.0f, 0.0f),
-        glm::vec3(0.15f, 8.0f, 0.15f)
-    );
+    const std::uint16_t lightMaterial = primitives.addMaterial({
+        .albedo = glm::vec3(1.0f),
+        .emittedColor = glm::vec3(8.0f, 7.2f, 5.2f)
+    });
+    Raytracer::Hittable sunSphere(Raytracer::Sphere{
+        .radius = lightRadius,
+        .position = lightCenter
+    });
+    sunSphere.materialIndex = lightMaterial;
+    primitives.shapeList.push_back(sunSphere);
 
     const float glassRadius = lightRadius * 1.35f;
     glm::vec3 glassPosition = center
