@@ -11,7 +11,19 @@ Testing/
     cuda/
     fixtures/
   Performance/
-    runs.jsonl
+    Main.cpp
+    TestRegistry.hpp/.cpp
+    TestRunner.hpp/.cpp
+    RunLog.hpp/.cpp
+    TestInstances/
+      SponzaRenderTest.cu
+      SponzaRenderTest.hpp
+    Util/
+      CommandRunner.hpp/.cpp
+      GitInfo.hpp/.cpp
+      SystemInfo.hpp/.cpp
+      TestTypes.hpp
+    PerformanceLog.jsonl
 ```
 
 Planned launcher usage:
@@ -23,7 +35,7 @@ Planned launcher usage:
 ./Testing/run_tests.sh -cor -perf
 ```
 
-With no options, the launcher selects both correctness and performance. `-cor` selects correctness only. `-perf` selects performance only, but currently prints that performance tests are not implemented; it does not report a passing performance test. Passing both flags selects both groups.
+With no options, the launcher selects both correctness and performance. `-cor` selects correctness only. `-perf` configures the testing preset, builds `PerformanceInfo`, executes the registered scene profiles, and appends one run record to `Performance/PerformanceLog.jsonl`. Profiles use shared 960×540, 10-sample, 16-bounce, fixed-seed settings across Sponza and a dragon.glb Cornell box, using perspective cameras. Passing both flags selects both groups.
 
 The test launcher's flags are separate from renderer flags. `Flags::ProcessFlags` in `RenderFlags.hpp` currently handles `-dn`, `-pro`, and `-perf` for rendering; its `-perf` means GPU timing for one render, not running the performance-test suite. The launcher should parse `-cor`/`-perf` itself and must not forward those flags to `Raytracer`.
 
@@ -35,7 +47,7 @@ The first four implementation steps are in place:
 
 - CMake has CTest and a pinned GoogleTest dependency (`v1.15.2`), enabled through `BUILD_TESTING`.
 - The `testing` configure, build, and test presets use the separate `build-testing/` directory.
-- `run_tests.sh` implements the launcher options described above.
+- `run_tests.sh` implements the launcher options described above; `-perf` runs `PerformanceInfo` and appends its benchmark parameters, metrics, and metadata to the JSONL log.
 - CUDA test helpers wrap the device AABB, triangle, sphere, BVH, and brute-force intersection functions. `DeviceAvailable()` lets CUDA tests skip when no runtime device is available.
 - Host and CUDA correctness targets are registered with CTest labels `correctness;host` and `correctness;cuda`.
 - The initial deterministic AABB, triangle, and BVH-vs-brute-force tests are implemented. The empty-BVH case also required making BVH construction and traversal handle empty input safely.
@@ -72,7 +84,7 @@ To list registered tests:
 ctest --test-dir build-testing -N
 ```
 
-The current suite contains 30 tests: eight host tests and 22 CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. Performance tests are still deferred.
+The current correctness suite contains 30 tests: eight host tests and 22 CUDA tests. CUDA tests skip if no CUDA runtime device is available; host tests remain runnable. The performance runner records BVH build time, AABB/primitive/hit traversal totals and normalized rates, and end-to-end camera render time for each registered perspective scene profile. Scene loading is outside the measured intervals.
 
 ### Adding tests
 
@@ -142,20 +154,40 @@ Next, in order:
 6. **Tiny render regressions and golden images.** Only after the render settings are confirmed controllable for a small deterministic render. Use tolerances, not exact float equality.
 7. **Animation and frame-advancement tests.** Still deferred until the animation system is standardized.
 
-## Performance (deferred)
+## Performance (initial runner)
 
-Performance tests are not implemented in the initial suite. Keep the `-perf` launcher option as an explicit placeholder rather than treating it as a passing test. The following is the planned direction once correctness coverage is established.
+`PerformanceInfo` runs the explicit test registry, captures each test's parameters and metrics, and appends one JSON object per complete run to `Performance/PerformanceLog.jsonl`. Each record includes its UTC timestamp, run-level Git and system metadata, and test results with relevant render settings and named metrics with values and units. Camera-render timing covers the complete `Camera::Render` call; scene loading is outside all measured intervals. If a test throws or otherwise reports an error, the run aborts without appending a performance record.
 
-Use fixed scenes, rays, random seeds, and Release builds. Include both perspective and orthographic camera benchmarks for representative scenes. Start with small synthetic primitive sets, then add representative scenes. Do not run brute-force scans over production-sized scenes.
+### Multi-scene profiling framework
+
+The performance suite runs a consistent set of measurements across a registry of scenes. Shared benchmark settings remain separate from scene-specific setup:
+
+- `PerformanceConfig` holds common parameters such as resolution, samples per pixel, maximum bounces, random seed, and any shared projection settings.
+- A performance-scene wrapper holds a scene name, the configured `Scenes::SceneInfo`, and scene metadata such as primitive count. Reuse `Scenes::SceneInfo` for the renderer-facing camera, viewport, and primitives; do not add benchmark-only metadata to the application scene type.
+- Each scene loader accepts `const PerformanceConfig&`, fills in that scene's geometry, camera placement, and other scene-specific details, applies the common render settings, and returns the configured performance-scene wrapper.
+- Each registered per-scene profile test accepts the common config and a scene definition/loader. It invokes that loader once, runs the measurements below against the loaded scene, and reports the scene parameters and all metrics as a `TestResult`. This keeps scene loading out of measured intervals without loading the same assets once per measurement. Tests do not append to the log themselves.
+- The main runner iterates over the registered per-scene profile tests, passes each the common config, and gathers their outcomes. After all tests succeed, the main runner appends the complete set of outcomes to the JSONL log once. A failed test should continue to prevent a partial run record from being appended.
+
+The initial measurement set for every scene is:
+
+- BVH build time, measured separately from scene loading, with node and primitive counts as context.
+- BVH traversal work using a counter-enabled pass, reporting AABB tests and primitive tests separately. These are work counts, not time measurements. Report totals and normalize by camera path samples (`width * height * SPP`); also report counts per traced path ray because each sample can trace multiple rays across bounces. Keep primitive tests distinct from actual primitive hits.
+- Normal render timing with traversal counters and progress callbacks disabled. Clearly label whether this is end-to-end `Camera::Render` time or render-only time; do not include BVH build time in a render-only metric.
+
+The counter-enabled pass is diagnostic and must not be used as the render timing result. Use the same render settings and seed for each scene's count and timing passes. Scene loading is shared setup and excluded from these measurements unless scene-load time is deliberately added as its own metric. The current Sponza benchmark disables `-pro` so progress callbacks do not perturb its timing.
+
+The registry currently profiles Sponza and the dragon.glb Cornell box with perspective cameras. Each result name includes the loaded scene's primitive count (for example, `sponza_500000`), and the parameters also record the scene name and primitive count. Keep common settings fixed for comparisons where practical. Scene-to-scene timing still reflects differences in visible geometry and materials, so use traversal counts to help explain those timing differences rather than treating scene identity as the only changed variable.
+
+Use fixed scenes, perspective camera rays, random seeds, and Release builds for these performance profiles. Start with small synthetic primitive sets, then add representative scenes. Do not run brute-force scans over production-sized scenes.
 
 Record:
 
 - Scene/fixture name, projection type, primitive count, resolution, samples, and bounce limit
-- Scene-load, BVH-build, GPU-setup, and render times
+- BVH-build and end-to-end camera render times
 - AABB tests and primitive tests per ray, ideally separated by bounce
 - Optional BVH diagnostics such as node count, leaf occupancy, depth distribution, SAH estimate, and child-bound overlap. Treat these as diagnostic metrics, not correctness pass/fail checks.
 - Build type, GPU/CPU, commit hash, and whether the working tree was dirty
 
-Append one JSON object per run to `Performance/runs.jsonl`. Get the revision with `git rev-parse HEAD`; also record a dirty flag because the commit hash alone does not identify uncommitted changes. Use repeated runs and medians for timing comparisons; traversal counts are more portable across machines than wall-clock times.
+The generated performance log is excluded from the dirty-tree check so appending a run does not prevent subsequent runs. Source and configuration changes still cause the performance launcher to reject the run. Use repeated runs and medians for timing comparisons; traversal counts are more portable across machines than wall-clock times.
 
 `SceneEstimator` remains useful as an end-to-end scene benchmark, while the planned suite adds focused correctness checks and repeatable BVH measurements.

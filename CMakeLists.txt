@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.27)
 project(Raytracer VERSION 1.0 LANGUAGES CXX CUDA)
 
 set(CMAKE_CUDA_ARCHITECTURES native)
@@ -11,10 +11,37 @@ set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 option(BUILD_TESTING "Build and register Raytracer tests" OFF)
 include(CTest)
 
-find_package(glfw3 3.3.10 REQUIRED)
-find_package(CUDAToolkit REQUIRED)
-
 include(FetchContent)
+
+find_package(glfw3 3.4 QUIET)
+if(NOT glfw3_FOUND)
+    set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+    if(UNIX AND NOT APPLE)
+        set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
+    endif()
+
+    FetchContent_Declare(
+        glfw
+        GIT_REPOSITORY https://github.com/glfw/glfw.git
+        GIT_TAG 3.4
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(glfw)
+endif()
+
+if(TARGET glfw)
+    set(GLFW_TARGET glfw)
+elseif(TARGET glfw3::glfw)
+    set(GLFW_TARGET glfw3::glfw)
+else()
+    message(FATAL_ERROR "GLFW was found but did not provide a usable CMake target")
+endif()
+
+find_package(CUDAToolkit REQUIRED)
+find_package(glm CONFIG REQUIRED)
 
 if(BUILD_TESTING)
     FetchContent_Declare(
@@ -23,6 +50,17 @@ if(BUILD_TESTING)
         GIT_TAG v1.15.2
     )
     FetchContent_MakeAvailable(googletest)
+endif()
+
+find_package(nlohmann_json 3.11.3 QUIET)
+if(NOT TARGET nlohmann_json::nlohmann_json)
+    FetchContent_Declare(
+        nlohmann_json
+        GIT_REPOSITORY https://github.com/nlohmann/json.git
+        GIT_TAG v3.11.3
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(nlohmann_json)
 endif()
 
 FetchContent_Declare(
@@ -48,58 +86,49 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(stb)
 
 set(SCRIPTSDIR "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
-set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
-set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
-set(MISC_DIR "${SCRIPTSDIR}/Misc")
-set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
 set(HEADERS_DIR "${SCRIPTSDIR}/headers")
-set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
-set(MATERIALS_DIR "${SCRIPTSDIR}/Materials")
 
-set_source_files_properties(
-    "${MATERIALS_DIR}/UVSampler.cpp"
-    PROPERTIES LANGUAGE CUDA
+set(CAMERA_RAYS_DIR "${SCRIPTSDIR}/CameraRays")
+set(CAMERA_RENDER_MODES_DIR "${CAMERA_RAYS_DIR}/RenderModes")
+set(CAMERA_POST_PROCESS_DIR "${CAMERA_RAYS_DIR}/PPFX")
+
+set(MATERIALS_DIR "${SCRIPTSDIR}/Materials")
+set(HITTABLES_DIR "${SCRIPTSDIR}/Hittables")
+
+set(MISC_DIR "${SCRIPTSDIR}/Misc")
+set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
+
+set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
+set(SCENE_INSTANCES_DIR "${SCENES_DIR}/Instances")
+set(SCENEUTIL_DIR "${SCENES_DIR}/SceneUtil")
+
+set(SOURCE_DIRS
+    "${SCENE_INSTANCES_DIR}"
+    "${SCENEUTIL_DIR}"
+    "${CAMERA_RAYS_DIR}"
+    "${CAMERA_RENDER_MODES_DIR}"
+    "${CAMERA_POST_PROCESS_DIR}"
+    "${HITTABLES_DIR}"
+    "${MATERIALS_DIR}"
+    "${MISC_DIR}"
+    "${READERS_SRC_DIR}"
+    "${SCENES_DIR}"
 )
 
-set(RAYTRACER_CORE_SOURCES
-    "${SCRIPTSDIR}/Scenes/Instances/BVHTestScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/BunnyMirrorScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/BallMoveScene.cpp"
-    "${SCRIPTSDIR}/Scenes/SceneUtil/CornellBox.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/BunnyRotateScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/CornellBoxTestScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/ModelCornellBoxScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/StandaloneModelScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/LiminalJumpScareScene.cpp"
-    "${SCRIPTSDIR}/Scenes/Instances/InterrogationRoomScene.cpp"
-    "${SCRIPTSDIR}/Scenes/SceneUtil/Box.cpp"
-    "${SCRIPTSDIR}/Scenes/SceneUtil/SceneCostEstimator.cpp"
+function(collect_sources OUT_VAR)
+    set(result "")
+    foreach(dir IN LISTS ARGN)
+        file(GLOB files CONFIGURE_DEPENDS "${dir}/*.cpp" "${dir}/*.cu")
+        list(APPEND result ${files})
+    endforeach()
+    set(${OUT_VAR} "${result}" PARENT_SCOPE)
+endfunction()
 
-    "${CAMERA_RAYS_DIR}/Camera.cu"
-    "${CAMERA_RAYS_DIR}/DebugNormalsRender.cu"
-    "${CAMERA_RAYS_DIR}/PBRRender.cu"
-    "${CAMERA_RAYS_DIR}/RenderModes.cpp"
-    "${CAMERA_RAYS_DIR}/Ray.cu"
-    "${CAMERA_RAYS_DIR}/RayAveraging.cu"
-
-    "${HITTABLES_DIR}/Hittable.cu"
-    "${HITTABLES_DIR}/Sphere.cu"
-    "${HITTABLES_DIR}/Triangle.cu"
-    "${HITTABLES_DIR}/Plane.cu"
-    "${HITTABLES_DIR}/Mesh.cpp"
-    "${HITTABLES_DIR}/AABB.cu"
-    "${HITTABLES_DIR}/BVH.cu"
-
-    "${MISC_DIR}/PRNG.cu"
-    "${MISC_DIR}/CPUTimer.cpp"
-    "${MISC_DIR}/GPUTimer.cu"
-
-    "${READERS_SRC_DIR}/ObjReader.cpp"
-    "${READERS_SRC_DIR}/GltfReader.cpp"
-    "${READERS_SRC_DIR}/ModelReader.cpp"
-    "${MATERIALS_DIR}/UVSampler.cpp"
-
-    "${SCENES_DIR}/SceneLoader.cpp"
+collect_sources(RAYTRACER_CORE_SOURCES ${SOURCE_DIRS})
+list(REMOVE_DUPLICATES RAYTRACER_CORE_SOURCES)
+list(REMOVE_ITEM RAYTRACER_CORE_SOURCES
+    "${MISC_DIR}/Window.cpp"
+    "${MISC_DIR}/PpmWriter.cpp"
 )
 
 add_library(RaytracerCore STATIC ${RAYTRACER_CORE_SOURCES})
@@ -157,12 +186,44 @@ if(BUILD_TESTING)
     )
 endif()
 
+add_executable(PerformanceInfo
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Main.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestRegistry.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestRunner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/RunLog.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/SceneProfiler.cu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestInstances/SponzaRenderTest.cu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/TestInstances/CornellDragonScene.cu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/CommandRunner.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/GitInfo.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/SystemInfo.cpp"
+)
+target_include_directories(PerformanceInfo PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util"
+    "${HEADERS_DIR}"
+)
+target_link_libraries(PerformanceInfo PRIVATE RaytracerCore nlohmann_json::nlohmann_json)
+target_compile_definitions(PerformanceInfo PRIVATE
+    "PERFORMANCE_LOG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/PerformanceLog.jsonl\""
+    "PERFORMANCE_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\""
+    "RAYTRACER_MODEL_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/Models\""
+)
+set_target_properties(PerformanceInfo PROPERTIES
+    CUDA_SEPARABLE_COMPILATION ON
+    CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    LINKER_LANGUAGE CUDA
+)
+
 add_executable(Raytracer
     "${SCRIPTSDIR}/Main.cpp"
     "${MISC_DIR}/Window.cpp"
     "${MISC_DIR}/PpmWriter.cpp"
 )
-target_link_libraries(Raytracer PRIVATE RaytracerCore glfw)
+if(DEFINED glfw_SOURCE_DIR)
+    target_include_directories(Raytracer PRIVATE "${glfw_SOURCE_DIR}/include")
+endif()
+target_link_libraries(Raytracer PRIVATE RaytracerCore "${GLFW_TARGET}")
 set_target_properties(Raytracer PROPERTIES
     CUDA_SEPARABLE_COMPILATION ON
     CUDA_RESOLVE_DEVICE_SYMBOLS ON

@@ -1,4 +1,3 @@
-#include <GLFW/glfw3.h>
 #include <memory>
 #include "../headers/Util/Window.hpp"
 

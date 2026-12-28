@@ -1,4 +1,4 @@
-#include "../headers/Camera/DebugNormalsRender.cuh"
+#include "../../headers/Camera/RenderModes/DebugNormalsRender.cuh"
 
 __device__ glm::vec3 DebugNormalsShade(
     const Raytracer::Ray& ray,

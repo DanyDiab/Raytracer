@@ -5,13 +5,14 @@
 #include "headers/Scenes/SceneLoader.hpp"
 
 #include <filesystem>
+#include <iomanip>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <vector>
-#include <format>
 
 constexpr int numFrames = 1;
 constexpr int framesPerSecond = 30;
@@ -21,7 +22,7 @@ const std::string frameDir = "./Frames/";
 void renderFrames(int argc, char** argv){
     int renderingFlags = Flags::ProcessFlags(argc, argv);
 
-    Scenes::SceneList sceneToLoad = Scenes::SceneList::MODELCORNELLBOX;
+    Scenes::SceneList sceneToLoad = Scenes::SceneList::STANDALONEMODEL;
     Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
 
     for(int i = 0; i < numFrames; i++){
@@ -31,8 +32,11 @@ void renderFrames(int argc, char** argv){
             color *= sceneInfo.exposure;
         }
 
-        std::string frameFileName = std::format("{}{:03}.ppm", frameDir, i);
-        FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName);
+        std::ostringstream frameFileName;
+        frameFileName << frameDir << std::setw(3) << std::setfill('0') << i << ".ppm";
+        FileOps::writeColorsToPPM(
+            colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName.str()
+        );
 
         Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f / framesPerSecond);
     }

@@ -47,8 +47,12 @@ __device__ Raytracer::HitRecord Raytracer::Ray::RayIntersectShapes(Raytracer::Hi
     return closestRecord;
 }
 
-__device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGenerationInfo camInfo, double currTime, int index, curandState_t* prngState){
-
+__device__ Raytracer::Ray Raytracer::generateRayWithDeviation(
+    CameraRayGenerationInfo camInfo,
+    double currTime,
+    int index,
+    curandState_t* prngState
+){
     const float jitterScale = camInfo.useJitter ? 1.0f : 0.0f;
     glm::vec3 deviation = PRNG::randomUnitVec(prngState) * jitterScale;
 
@@ -59,7 +63,9 @@ __device__ Raytracer::Ray Raytracer::generateRayWithDeviation(CameraRayGeneratio
 
     switch(camInfo.camInfo.projection.projType){
         case ORTHOGRAPHIC:{
-            glm::vec3 pixelPos = camInfo.camPos + (camInfo.up * (rasterY + camInfo.botOffset + deviation.y)) + (camInfo.right * (rasterX + camInfo.leftOffset +  deviation.x));
+            glm::vec3 pixelPos = camInfo.camPos +
+                (camInfo.up * (rasterY + camInfo.botOffset + deviation.y))
+                + (camInfo.right * (rasterX + camInfo.leftOffset +  deviation.x));
 
             glm::vec3 origin = pixelPos;
 
@@ -180,7 +186,11 @@ inline __device__ glm::vec3 dielctricScatterDir(float IOR, glm::vec3 incidentAng
     return refractedDir;
 }
 
-__device__ glm::vec3 Raytracer::Ray::determineScatterDirection(Raytracer::Material& mat, glm::vec3& norm, curandState_t* state){
+__device__ glm::vec3 Raytracer::Ray::determineScatterDirection(
+    const Raytracer::Material& mat,
+    const glm::vec3& norm,
+    curandState_t* state
+){
     float randT = PRNG::randFloat(state);
 
     if(randT <  mat.transmission){
@@ -197,4 +207,17 @@ __device__ glm::vec3 Raytracer::Ray::determineScatterDirection(Raytracer::Materi
     else{
         return diffuseScatterDir(norm, state);
     }
+}
+
+__device__ void Raytracer::Ray::redirect(
+    const Raytracer::Material& matHit,
+    const glm::vec3& normal,
+    const float hitDistance,
+
+    curandState_t* prngState
+){
+    glm::vec3 hitPoint = (this->dir * hitDistance) + this->origin;
+
+    this->dir = determineScatterDirection(matHit, normal, prngState);
+    this->origin = hitPoint + (this->dir * .001f);
 }

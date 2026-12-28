@@ -1,5 +1,5 @@
-#include "../headers/Camera/RenderModes.hpp"
-#include "../headers/Camera/RenderFlags.hpp"
+#include "../../headers/Camera/RenderModes/RenderModes.hpp"
+#include "../../headers/Camera/RenderFlags.hpp"
 
 #include <optional>
 #include <stdexcept>

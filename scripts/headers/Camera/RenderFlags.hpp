@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-#include "RenderModes.hpp"
+#include "./RenderModes/RenderModes.hpp"
 
 namespace Flags{
 
