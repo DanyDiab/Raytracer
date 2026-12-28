@@ -95,6 +95,7 @@ set(READERS_SRC_DIR "${SCRIPTSDIR}/Readers")
 set(SCENES_DIR "${SCRIPTSDIR}/Scenes")
 set(SCENE_INSTANCES_DIR "${SCENES_DIR}/Instances")
 set(SCENEUTIL_DIR "${SCENES_DIR}/SceneUtil")
+set(VULKAN_DIR "${SCRIPTSDIR}/Vulkan")
 
 set(SOURCE_DIRS
     "${SCENE_INSTANCES_DIR}"
@@ -123,7 +124,10 @@ list(REMOVE_DUPLICATES RAYTRACER_CORE_SOURCES)
 list(REMOVE_ITEM RAYTRACER_CORE_SOURCES
     "${MISC_DIR}/Window.cpp"
     "${MISC_DIR}/PpmWriter.cpp"
+    "${MISC_DIR}/vulkanTest.cpp"
 )
+
+file(GLOB VULKAN_SOURCES CONFIGURE_DEPENDS "${VULKAN_DIR}/*.cpp")
 
 add_library(RaytracerCore STATIC ${RAYTRACER_CORE_SOURCES})
 set_target_properties(RaytracerCore PROPERTIES
@@ -217,6 +221,21 @@ if(DEFINED glfw_SOURCE_DIR)
 endif()
 target_link_libraries(Raytracer PRIVATE RaytracerCore "${GLFW_TARGET}")
 set_target_properties(Raytracer PROPERTIES
+    CUDA_SEPARABLE_COMPILATION ON
+    CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    LINKER_LANGUAGE CUDA
+)
+
+add_executable(VulkanTriangle
+    "${SCRIPTSDIR}/VulkanMain.cpp"
+    "${SCRIPTSDIR}/shaders/ShaderLoader.cpp"
+    ${VULKAN_SOURCES}
+)
+if(DEFINED glfw_SOURCE_DIR)
+    target_include_directories(VulkanTriangle PRIVATE "${glfw_SOURCE_DIR}/include")
+endif()
+target_link_libraries(VulkanTriangle PRIVATE RaytracerCore "${GLFW_TARGET}" Vulkan::Vulkan)
+set_target_properties(VulkanTriangle PROPERTIES
     CUDA_SEPARABLE_COMPILATION ON
     CUDA_RESOLVE_DEVICE_SYMBOLS ON
     LINKER_LANGUAGE CUDA
