@@ -14,6 +14,7 @@ class VulkanExternalSemaphore{
 
         VkSemaphore semaphore() const { return mSemaphore; }
         int exportedSemaphoreFd() const { return mExportedSemaphoreFd; }
+        int releaseExportedSemaphoreFd();
 
     private:
         VulkanContext& ctx;

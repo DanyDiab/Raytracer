@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "../Interop/CudaHandoffInfo.hpp"
 #include "VulkanContext.hpp"
 #include "VulkanWindow.hpp"
 #include "VulkanInstance.hpp"
@@ -19,6 +20,7 @@ class Vulkan{
         ~Vulkan();
 
         void run();
+        CudaHandoffInfo handoffToCuda();
 
     private:
         // declaration order is creation order; destruction runs in reverse
@@ -33,4 +35,5 @@ class Vulkan{
         VulkanSwapChain swapChain;
         VulkanPipeline pipeline;
         VulkanRenderer renderer;
+        bool cudaHandoffTaken = false;
 };

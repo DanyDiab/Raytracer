@@ -4,6 +4,7 @@
 
 #include "headers/Scenes/SceneLoader.hpp"
 #include "headers/Vulkan/Vulkan.hpp"
+#include "headers/Interop/CudaInterop.hpp"
 
 #include <glm/ext/vector_float3.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -29,5 +30,10 @@ int main(int argc, char** argv){
         static_cast<std::uint32_t>(sceneInfo.viewport.width),
         static_cast<std::uint32_t>(sceneInfo.viewport.height)
     );
+
+    CudaInterop cuda;
+    CudaHandoffInfo handoffInfo = vk.handoffToCuda();
+    cuda.init(handoffInfo);
+
     vk.run();
 }

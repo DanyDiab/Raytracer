@@ -111,6 +111,7 @@ void VulkanExternalBuffer::createBuffer(){
     allocationInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
     allocationInfo.pNext = &exportInfo;
     allocationInfo.allocationSize = memoryRequirements.size;
+    mAllocationSize = memoryRequirements.size;
     allocationInfo.memoryTypeIndex = findMemoryType(
         ctx.Pdevice,
         memoryRequirements.memoryTypeBits,
@@ -144,6 +145,12 @@ void VulkanExternalBuffer::createBuffer(){
         throw std::runtime_error("failed to export external pixel buffer memory: " + std::to_string(result));
     }
     mExportedMemoryFd = fd;
+}
+
+int VulkanExternalBuffer::releaseExportedMemoryFd(){
+    const int fd = mExportedMemoryFd;
+    mExportedMemoryFd = -1;
+    return fd;
 }
 
 void VulkanExternalBuffer::destroyResources(){

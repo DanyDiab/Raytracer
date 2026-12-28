@@ -16,12 +16,15 @@ class VulkanExternalBuffer{
         VkDeviceMemory memory() const { return mMemory; }
         int exportedMemoryFd() const { return mExportedMemoryFd; }
         VkDeviceSize size() const { return mSize; }
+        VkDeviceSize allocationSize() const { return mAllocationSize; }
+        int releaseExportedMemoryFd();
 
     private:
         VulkanContext& ctx;
         VkBuffer mBuffer = VK_NULL_HANDLE;
         VkDeviceMemory mMemory = VK_NULL_HANDLE;
         VkDeviceSize mSize = 0;
+        VkDeviceSize mAllocationSize = 0;
         int mExportedMemoryFd = -1;
 
         void createBuffer();

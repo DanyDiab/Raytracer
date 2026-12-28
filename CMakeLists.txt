@@ -240,6 +240,7 @@ set_target_properties(Raytracer PROPERTIES
 
 add_executable(VulkanTriangle
     "${SCRIPTSDIR}/VulkanMain.cpp"
+    "${SCRIPTSDIR}/Interop/CudaInterop.cu"
     "${SCRIPTSDIR}/shaders/ShaderLoader.cpp"
     ${VULKAN_SOURCES}
 )

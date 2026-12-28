@@ -84,6 +84,12 @@ void VulkanExternalSemaphore::createSemaphore(){
     }
 }
 
+int VulkanExternalSemaphore::releaseExportedSemaphoreFd(){
+    const int fd = mExportedSemaphoreFd;
+    mExportedSemaphoreFd = -1;
+    return fd;
+}
+
 void VulkanExternalSemaphore::destroyResources(){
     if(mExportedSemaphoreFd >= 0){
         close(mExportedSemaphoreFd);
