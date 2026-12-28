@@ -67,7 +67,6 @@ void VulkanInstance::createInstance(){
 
     VkInstanceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-    // createInfo.apiVersion = VK_API_VERSION_1_1;
 
     std::vector<const char*> extensions = getRequiredExtensions();
 
@@ -94,6 +93,10 @@ std::vector<const char*> VulkanInstance::getRequiredExtensions() const{
     const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionsCount);
 
     std::vector<const char*> extensions(glfwExtensions, glfwExtensions + glfwExtensionsCount);
+
+    extensions.push_back(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
+    extensions.push_back(VK_KHR_EXTERNAL_MEMORY_CAPABILITIES_EXTENSION_NAME);
+    extensions.push_back(VK_KHR_EXTERNAL_SEMAPHORE_CAPABILITIES_EXTENSION_NAME);
 
     if(enableValidationLayers){
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);

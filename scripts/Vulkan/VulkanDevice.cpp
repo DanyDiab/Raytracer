@@ -13,7 +13,18 @@
 namespace {
 
 const std::vector<const char*> deviceExtensions = {
-    VK_KHR_SWAPCHAIN_EXTENSION_NAME
+    VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+    VK_KHR_EXTERNAL_MEMORY_EXTENSION_NAME,
+    VK_KHR_EXTERNAL_SEMAPHORE_EXTENSION_NAME,
+#if defined(_WIN32)
+    VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME,
+    VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME
+#elif defined(__linux__)
+    VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,
+    VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME
+#else
+    #error "CUDA/Vulkan external interop handles are not configured for this platform"
+#endif
 };
 
 }
@@ -28,13 +39,20 @@ VulkanDevice::~VulkanDevice(){
 }
 
 bool VulkanDevice::isDeviceSuitable(VkPhysicalDevice device) const{
-    VkPhysicalDeviceIDProperties deviceIDProperties{};
-    deviceIDProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES;
+    auto getPhysicalDeviceProperties2 = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties2KHR>(
+        vkGetInstanceProcAddr(ctx.instance, "vkGetPhysicalDeviceProperties2KHR")
+    );
+    if(getPhysicalDeviceProperties2 == nullptr){
+        return false;
+    }
 
-    VkPhysicalDeviceProperties2 deviceProperties{};
-    deviceProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+    VkPhysicalDeviceIDPropertiesKHR deviceIDProperties{};
+    deviceIDProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES_KHR;
+
+    VkPhysicalDeviceProperties2KHR deviceProperties{};
+    deviceProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2_KHR;
     deviceProperties.pNext = &deviceIDProperties;
-    vkGetPhysicalDeviceProperties2(device, &deviceProperties);
+    getPhysicalDeviceProperties2(device, &deviceProperties);
 
     int cudaDeviceCount = 0;
     if(cudaGetDeviceCount(&cudaDeviceCount) != cudaSuccess){
