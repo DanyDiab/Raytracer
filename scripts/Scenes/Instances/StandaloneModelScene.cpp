@@ -50,9 +50,9 @@ ModelBounds GetModelBounds(const Scenes::ScenePrimitives& model) {
 Scenes::SceneInfo LoadStandaloneModelScene() {
     constexpr int width = 960;
     constexpr int height = 540;
-    constexpr int samplesPerPixel = 10;
+    constexpr int samplesPerPixel = 100;
     constexpr int maxBounces = 16;
-    constexpr float fieldOfView = 65.0f;
+    constexpr float fieldOfView = 45.0f;
 
     Scenes::ScenePrimitives primitives =
         FileOps::ModelReader::ReadModel("./Models/office_props_pack.glb");
@@ -63,7 +63,7 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
 
     const glm::vec3 originalCenter = (bounds.min + bounds.max) * 0.5f;
     const glm::quat modelRotation = glm::angleAxis(
-        glm::radians(90.0f),
+        glm::radians(180.0f),
         glm::vec3(0.0f, 1.0f, 0.0f)
     );
     for (Raytracer::Hittable& hittable : primitives.shapeList) {
