@@ -31,6 +31,7 @@ fi
     libxinerama-dev \
     libx11-dev \
     libxrandr-dev \
+    libvulkan-dev \
     pkg-config \
     zlib1g-dev
 
