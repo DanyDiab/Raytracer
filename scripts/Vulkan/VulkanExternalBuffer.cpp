@@ -3,14 +3,10 @@
 #include <string>
 #include <glm/vec3.hpp>
 #include <vulkan/vulkan.h>
-
-#if defined(_WIN32)
-    #include <windows.h>
-#elif defined(__linux__)
-    #include <unistd.h>
-#else
-    #error "CUDA/Vulkan external memory handles are not configured for this platform"
+#if !defined(__linux__)
+    #error "CUDA/Vulkan external interop is supported on Linux only"
 #endif
+#include <unistd.h>
 
 #include "../headers/Vulkan/VulkanExternalBuffer.hpp"
 
@@ -19,13 +15,8 @@ namespace {
 constexpr VkBufferUsageFlags sharedBufferUsage =
     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
-#if defined(_WIN32)
-constexpr VkExternalMemoryHandleTypeFlagBits externalMemoryHandleType =
-    VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_BIT;
-#else
 constexpr VkExternalMemoryHandleTypeFlagBits externalMemoryHandleType =
     VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_FD_BIT;
-#endif
 
 uint32_t findMemoryType(
     VkPhysicalDevice physicalDevice,
@@ -136,25 +127,6 @@ void VulkanExternalBuffer::createBuffer(){
         throw std::runtime_error("failed to bind external pixel buffer memory: " + std::to_string(result));
     }
 
-#if defined(_WIN32)
-    VkMemoryGetWin32HandleInfoKHR handleInfo{};
-    handleInfo.sType = VK_STRUCTURE_TYPE_MEMORY_GET_WIN32_HANDLE_INFO_KHR;
-    handleInfo.memory = mMemory;
-    handleInfo.handleType = externalMemoryHandleType;
-
-    auto getMemoryHandle = reinterpret_cast<PFN_vkGetMemoryWin32HandleKHR>(
-        vkGetDeviceProcAddr(ctx.Ldevice, "vkGetMemoryWin32HandleKHR")
-    );
-    if(getMemoryHandle == nullptr){
-        throw std::runtime_error("vkGetMemoryWin32HandleKHR is unavailable");
-    }
-    HANDLE handle = nullptr;
-    result = getMemoryHandle(ctx.Ldevice, &handleInfo, &handle);
-    if(result != VK_SUCCESS){
-        throw std::runtime_error("failed to export external pixel buffer memory: " + std::to_string(result));
-    }
-    mExportedMemoryHandle = reinterpret_cast<std::intptr_t>(handle);
-#else
     VkMemoryGetFdInfoKHR handleInfo{};
     handleInfo.sType = VK_STRUCTURE_TYPE_MEMORY_GET_FD_INFO_KHR;
     handleInfo.memory = mMemory;
@@ -171,22 +143,14 @@ void VulkanExternalBuffer::createBuffer(){
     if(result != VK_SUCCESS){
         throw std::runtime_error("failed to export external pixel buffer memory: " + std::to_string(result));
     }
-    mExportedMemoryHandle = fd;
-#endif
+    mExportedMemoryFd = fd;
 }
 
 void VulkanExternalBuffer::destroyResources(){
-#if defined(_WIN32)
-    if(mExportedMemoryHandle != 0){
-        CloseHandle(reinterpret_cast<HANDLE>(mExportedMemoryHandle));
-        mExportedMemoryHandle = 0;
+    if(mExportedMemoryFd >= 0){
+        close(mExportedMemoryFd);
+        mExportedMemoryFd = -1;
     }
-#else
-    if(mExportedMemoryHandle >= 0){
-        close(static_cast<int>(mExportedMemoryHandle));
-        mExportedMemoryHandle = -1;
-    }
-#endif
 
     if(mBuffer != VK_NULL_HANDLE){
         vkDestroyBuffer(ctx.Ldevice, mBuffer, nullptr);

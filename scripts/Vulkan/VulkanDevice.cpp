@@ -10,6 +10,10 @@
 #include "../headers/Vulkan/VulkanDevice.hpp"
 #include "../headers/Vulkan/VulkanQueries.hpp"
 
+#if !defined(__linux__)
+    #error "CUDA/Vulkan external interop is supported on Linux only"
+#endif
+
 namespace {
 
 const std::vector<const char*> deviceExtensions = {
@@ -18,15 +22,8 @@ const std::vector<const char*> deviceExtensions = {
     VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME,
     VK_KHR_DEDICATED_ALLOCATION_EXTENSION_NAME,
     VK_KHR_EXTERNAL_SEMAPHORE_EXTENSION_NAME,
-#if defined(_WIN32)
-    VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME,
-    VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME
-#elif defined(__linux__)
     VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,
     VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME
-#else
-    #error "CUDA/Vulkan external interop handles are not configured for this platform"
-#endif
 };
 
 }

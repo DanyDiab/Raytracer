@@ -8,6 +8,7 @@
 #include "VulkanSurface.hpp"
 #include "VulkanDevice.hpp"
 #include "VulkanExternalBuffer.hpp"
+#include "VulkanExternalSemaphore.hpp"
 #include "VulkanSwapChain.hpp"
 #include "VulkanPipeline.hpp"
 #include "VulkanRenderer.hpp"
@@ -28,6 +29,7 @@ class Vulkan{
         VulkanSurface surface;
         VulkanDevice device;
         VulkanExternalBuffer externalBuffer;
+        VulkanExternalSemaphore externalSemaphore;
         VulkanSwapChain swapChain;
         VulkanPipeline pipeline;
         VulkanRenderer renderer;

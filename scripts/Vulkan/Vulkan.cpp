@@ -9,6 +9,7 @@ Vulkan::Vulkan(std::uint32_t renderWidth, std::uint32_t renderHeight)
       surface(ctx),
       device(ctx),
       externalBuffer(ctx),
+      externalSemaphore(ctx),
       swapChain(ctx),
       pipeline(ctx),
       renderer(ctx){}
