@@ -73,17 +73,17 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         throw std::runtime_error("Model has degenerate horizontal bounds");
     }
 
-    glm::vec3 cameraPosition = center;
-    glm::vec3 lookTarget = center;
-    if (lookAlongX) {
-        cameraPosition.x -= axisExtent * 0.18f;
-        lookTarget.x += axisExtent * 0.18f;
-    } else {
-        cameraPosition.z -= axisExtent * 0.18f;
-        lookTarget.z += axisExtent * 0.18f;
-    }
-    cameraPosition.y = bounds.min.y + extent.y * 0.12f;
-    lookTarget.y = bounds.min.y + extent.y * 0.32f;
+    const glm::vec3 forwardAxis = lookAlongX
+        ? glm::vec3(1.0f, 0.0f, 0.0f)
+        : glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 sideAxis = lookAlongX
+        ? glm::vec3(0.0f, 0.0f, 1.0f)
+        : glm::vec3(1.0f, 0.0f, 0.0f);
+    const glm::vec3 lookTarget = center;
+    glm::vec3 cameraPosition = center
+        + forwardAxis * (axisExtent * 0.65f)
+        + sideAxis * (lateralExtent * 1.8f);
+    cameraPosition.y = bounds.max.y + extent.y * 1.5f;
 
     const glm::vec3 direction = lookTarget - cameraPosition;
     const float horizontalLength = std::sqrt(
@@ -115,12 +115,6 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         glm::quat(glm::vec3(pitch, yaw, 0.0f))
     );
 
-    const glm::vec3 forwardAxis = lookAlongX
-        ? glm::vec3(1.0f, 0.0f, 0.0f)
-        : glm::vec3(0.0f, 0.0f, 1.0f);
-    const glm::vec3 sideAxis = lookAlongX
-        ? glm::vec3(0.0f, 0.0f, 1.0f)
-        : glm::vec3(1.0f, 0.0f, 0.0f);
     const float lightRadius = lateralExtent * 0.025f;
     glm::vec3 lightCenter = center + forwardAxis * (axisExtent * 0.04f);
     lightCenter.y = bounds.max.y + lateralExtent * 0.75f;
