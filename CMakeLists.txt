@@ -149,6 +149,7 @@ target_compile_options(RaytracerCore PRIVATE
     -g
 )
 target_link_libraries(RaytracerCore PUBLIC CUDA::cudart fastgltf::fastgltf glm::glm)
+target_compile_definitions(RaytracerCore PUBLIC GLFW_INCLUDE_NONE)
 
 if(BUILD_TESTING)
     add_library(RaytracerCudaTestHelper STATIC
