@@ -1,13 +1,18 @@
 #include <stdexcept>
+#include <string>
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 
 #include "../headers/Vulkan/VulkanWindow.hpp"
 
 VulkanWindow::VulkanWindow(VulkanContext& context) : ctx(context){
-    glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
     if(!glfwInit()){
-        throw std::runtime_error("glfw init failed");
+        const char* description = nullptr;
+        const int error = glfwGetError(&description);
+        throw std::runtime_error(
+            "GLFW initialization failed (" + std::to_string(error) + "): " +
+            (description ? description : "unknown GLFW error")
+        );
     }
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
