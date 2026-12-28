@@ -15,7 +15,7 @@
 
 
 int main(int argc, char** argv){
-    Scenes::SceneList sceneToLoad = Scenes::SceneList::BUNNYMIRROR;
+    Scenes::SceneList sceneToLoad = Scenes::SceneList::CORNELLBOXTEST;
 
     Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
 

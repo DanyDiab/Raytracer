@@ -155,6 +155,7 @@ if(BUILD_TESTING)
     add_library(RaytracerCudaTestHelper STATIC
         "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/CudaTestHelper.cu"
     )
+    
     target_link_libraries(RaytracerCudaTestHelper PUBLIC RaytracerCore CUDA::cudart)
     set_target_properties(RaytracerCudaTestHelper PROPERTIES
         CUDA_SEPARABLE_COMPILATION ON
@@ -166,9 +167,11 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/host/AabbBoundsTests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/host/TransformTests.cpp"
     )
+    
     target_link_libraries(RaytracerHostCorrectnessTests
         PRIVATE GTest::gtest_main RaytracerCore
     )
+    
     gtest_discover_tests(RaytracerHostCorrectnessTests
         PROPERTIES LABELS "correctness;host"
     )
@@ -177,12 +180,15 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/GeometryAndBvhTests.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Correctness/cuda/SphereIntersectionTests.cpp"
     )
+    
     target_link_libraries(RaytracerCudaCorrectnessTests
         PRIVATE GTest::gtest_main RaytracerCudaTestHelper
     )
+    
     gtest_discover_tests(RaytracerCudaCorrectnessTests
         PROPERTIES LABELS "correctness;cuda"
     )
+    
 endif()
 
 add_executable(PerformanceInfo
@@ -195,17 +201,20 @@ add_executable(PerformanceInfo
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/GitInfo.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util/SystemInfo.cpp"
 )
+
 target_include_directories(PerformanceInfo PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance"
     "${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/Util"
     "${HEADERS_DIR}"
 )
+
 target_link_libraries(PerformanceInfo PRIVATE RaytracerCore nlohmann_json::nlohmann_json)
 target_compile_definitions(PerformanceInfo PRIVATE
     "PERFORMANCE_LOG_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/Testing/Performance/PerformanceLog.jsonl\""
     "PERFORMANCE_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\""
     "RAYTRACER_MODEL_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/Models\""
 )
+
 set_target_properties(PerformanceInfo PROPERTIES
     CUDA_SEPARABLE_COMPILATION ON
     CUDA_RESOLVE_DEVICE_SYMBOLS ON
@@ -217,9 +226,11 @@ add_executable(Raytracer
     "${MISC_DIR}/Window.cpp"
     "${MISC_DIR}/PpmWriter.cpp"
 )
+
 if(DEFINED glfw_SOURCE_DIR)
     target_include_directories(Raytracer PRIVATE "${glfw_SOURCE_DIR}/include")
 endif()
+
 target_link_libraries(Raytracer PRIVATE RaytracerCore "${GLFW_TARGET}")
 set_target_properties(Raytracer PROPERTIES
     CUDA_SEPARABLE_COMPILATION ON
