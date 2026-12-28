@@ -62,10 +62,7 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     }
 
     const glm::vec3 originalCenter = (bounds.min + bounds.max) * 0.5f;
-    const glm::quat modelRotation = glm::angleAxis(
-        glm::radians(160.0f),
-        glm::vec3(0.0f, 1.0f, 0.0f)
-    );
+    const glm::quat modelRotation = glm::quat(glm::vec3(0.0f, 90.0f, 0.0f));
     for (Raytracer::Hittable& hittable : primitives.shapeList) {
         if (hittable.shapeType != Raytracer::SHAPE_TRIANGLE) {
             continue;
