@@ -56,11 +56,31 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
 
     Scenes::ScenePrimitives primitives =
         FileOps::ModelReader::ReadModel("./Models/office_props_pack.glb");
-    const ModelBounds bounds = GetModelBounds(primitives);
+    ModelBounds bounds = GetModelBounds(primitives);
     if (!bounds.hasGeometry) {
         throw std::runtime_error("Model contains no triangle geometry");
     }
 
+    const glm::vec3 originalCenter = (bounds.min + bounds.max) * 0.5f;
+    const glm::quat modelRotation = glm::angleAxis(
+        glm::radians(90.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+    for (Raytracer::Hittable& hittable : primitives.shapeList) {
+        if (hittable.shapeType != Raytracer::SHAPE_TRIANGLE) {
+            continue;
+        }
+
+        Raytracer::Triangle& triangle = hittable.shape.triangle;
+        triangle.p1 = originalCenter + modelRotation * (triangle.p1 - originalCenter);
+        triangle.p2 = originalCenter + modelRotation * (triangle.p2 - originalCenter);
+        triangle.p3 = originalCenter + modelRotation * (triangle.p3 - originalCenter);
+        triangle.p1Normal = modelRotation * triangle.p1Normal;
+        triangle.p2Normal = modelRotation * triangle.p2Normal;
+        triangle.p3Normal = modelRotation * triangle.p3Normal;
+    }
+
+    bounds = GetModelBounds(primitives);
     const glm::vec3 extent = bounds.max - bounds.min;
     const glm::vec3 center = (bounds.min + bounds.max) * 0.5f;
     const bool lookAlongX = extent.x > extent.z;
@@ -81,9 +101,9 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         : glm::vec3(1.0f, 0.0f, 0.0f);
     const glm::vec3 lookTarget = center;
     glm::vec3 cameraPosition = center
-        + forwardAxis * (axisExtent * 0.65f)
-        + sideAxis * (lateralExtent * 1.8f);
-    cameraPosition.y = bounds.max.y + extent.y * 1.5f;
+        + forwardAxis * (axisExtent * 0.35f)
+        + sideAxis * (lateralExtent * 1.0f);
+    cameraPosition.y = bounds.max.y + extent.y * 0.65f;
 
     const glm::vec3 direction = lookTarget - cameraPosition;
     const float horizontalLength = std::sqrt(
