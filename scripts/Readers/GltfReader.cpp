@@ -405,9 +405,9 @@ Raytracer::Material gltfMatToRTMat(fastgltf::Material gltfMat){
     }
 
     rtMat.emittedColor = glm::vec3(
-        gltfMat.emissiveFactor.x() * gltfMat.emissiveStrength * 5,
-        gltfMat.emissiveFactor.y() * gltfMat.emissiveStrength * 5,
-        gltfMat.emissiveFactor.z() * gltfMat.emissiveStrength * 5
+        gltfMat.emissiveFactor.x() * gltfMat.emissiveStrength,
+        gltfMat.emissiveFactor.y() * gltfMat.emissiveStrength,
+        gltfMat.emissiveFactor.z() * gltfMat.emissiveStrength
     );
     //temp
     if (gltfMat.clearcoat) {
@@ -417,9 +417,9 @@ Raytracer::Material gltfMatToRTMat(fastgltf::Material gltfMat){
     rtMat.transmission = gltfMat.transmission
         ? gltfMat.transmission->transmissionFactor
         : 0.0f;
-    if (gltfMat.ior != 1.5f) {
-        rtMat.transmission = 1.0f;
-    }
+    // if (gltfMat.ior != 1.5f) {
+        // rtMat.transmission = 1.0f;
+    // }
     rtMat.IOR = gltfMat.ior;
 
     return rtMat;

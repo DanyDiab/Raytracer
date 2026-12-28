@@ -132,13 +132,14 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
         glm::quat(glm::vec3(pitch, yaw, 0.0f))
     );
 
-    const float lightRadius = lateralExtent * 0.025f;
+    const float lightRadius = lateralExtent * 0.25f;
     glm::vec3 lightCenter = center + forwardAxis * (axisExtent * 0.04f);
     lightCenter.y = bounds.max.y + lateralExtent * 0.75f;
 
+    float sunStrength = 20.0f;
     const std::uint16_t lightMaterial = primitives.addMaterial({
         .albedo = glm::vec3(1.0f),
-        .emittedColor = glm::vec3(8.0f, 7.2f, 5.2f)
+        .emittedColor = glm::vec3(8.0f * sunStrength, 7.2f * sunStrength, 5.2f * sunStrength)
     });
     Raytracer::Hittable sunSphere(Raytracer::Sphere{
         .radius = lightRadius,
