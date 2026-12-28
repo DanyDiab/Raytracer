@@ -148,23 +148,6 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     sunSphere.materialIndex = lightMaterial;
     primitives.shapeList.push_back(sunSphere);
 
-    const float glassRadius = lightRadius * 1.35f;
-    glm::vec3 glassPosition = center
-        + forwardAxis * (axisExtent * 0.10f)
-        + sideAxis * (lightRadius * 5.0f);
-    glassPosition.y = bounds.min.y + glassRadius;
-    const std::uint16_t glassMaterial = primitives.addMaterial({
-        .albedo = glm::vec3(0.98f),
-        .roughness = 0.0f,
-        .transmission = 0.0f
-    });
-    Raytracer::Hittable glassSphere(Raytracer::Sphere{
-        .radius = glassRadius,
-        .position = glassPosition
-    });
-    glassSphere.materialIndex = glassMaterial;
-    primitives.shapeList.push_back(glassSphere);
-
     return Scenes::SceneInfo{
         .primitives = std::move(primitives),
         .viewport = viewport,
