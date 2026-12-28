@@ -55,7 +55,7 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     constexpr float fieldOfView = 65.0f;
 
     Scenes::ScenePrimitives primitives =
-        FileOps::ModelReader::ReadModel("./Models/ToyCar.glb");
+        FileOps::ModelReader::ReadModel("./Models/office_props_pack.glb");
     const ModelBounds bounds = GetModelBounds(primitives);
     if (!bounds.hasGeometry) {
         throw std::runtime_error("Model contains no triangle geometry");
