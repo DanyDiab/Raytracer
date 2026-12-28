@@ -1,8 +1,10 @@
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <set>
 #include <stdexcept>
 #include <vector>
+#include <cuda_runtime_api.h>
 #include <vulkan/vulkan.h>
 
 #include "../Headers/Vulkan/VulkanDevice.hpp"
@@ -26,6 +28,32 @@ VulkanDevice::~VulkanDevice(){
 }
 
 bool VulkanDevice::isDeviceSuitable(VkPhysicalDevice device) const{
+    VkPhysicalDeviceIDProperties deviceIDProperties{};
+    deviceIDProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES;
+
+    VkPhysicalDeviceProperties2 deviceProperties{};
+    deviceProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+    deviceProperties.pNext = &deviceIDProperties;
+    vkGetPhysicalDeviceProperties2(device, &deviceProperties);
+
+    int cudaDeviceCount = 0;
+    if(cudaGetDeviceCount(&cudaDeviceCount) != cudaSuccess){
+        return false;
+    }
+
+    bool hasMatchingCudaDevice = false;
+    for(int cudaDevice = 0; cudaDevice < cudaDeviceCount; ++cudaDevice){
+        cudaDeviceProp cudaProperties{};
+        if(cudaGetDeviceProperties(&cudaProperties, cudaDevice) == cudaSuccess &&
+           std::memcmp(deviceIDProperties.deviceUUID, cudaProperties.uuid.bytes, VK_UUID_SIZE) == 0){
+            hasMatchingCudaDevice = true;
+            break;
+        }
+    }
+    if(!hasMatchingCudaDevice){
+        return false;
+    }
+
     QueueFamilyIndicies famIndices = findQueueFamilies(device, ctx.surface);
     if(!famIndices.hasAllQueues()){
         return false;
