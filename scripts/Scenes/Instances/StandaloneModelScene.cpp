@@ -136,7 +136,7 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     glm::vec3 lightCenter = center + forwardAxis * (axisExtent * 0.04f);
     lightCenter.y = bounds.max.y + lateralExtent * 0.75f;
 
-    float sunStrength = 20.0f;
+    float sunStrength = 5.0f;
     const std::uint16_t lightMaterial = primitives.addMaterial({
         .albedo = glm::vec3(1.0f),
         .emittedColor = glm::vec3(8.0f * sunStrength, 7.2f * sunStrength, 5.2f * sunStrength)
