@@ -1,17 +1,20 @@
 #pragma once
 
+#include <cstdint>
+
 #include "VulkanContext.hpp"
 #include "VulkanWindow.hpp"
 #include "VulkanInstance.hpp"
 #include "VulkanSurface.hpp"
 #include "VulkanDevice.hpp"
+#include "VulkanExternalBuffer.hpp"
 #include "VulkanSwapChain.hpp"
 #include "VulkanPipeline.hpp"
 #include "VulkanRenderer.hpp"
 
 class Vulkan{
     public:
-        Vulkan();
+        Vulkan(std::uint32_t renderWidth, std::uint32_t renderHeight);
         ~Vulkan();
 
         void run();
@@ -24,6 +27,7 @@ class Vulkan{
         VulkanInstance instance;
         VulkanSurface surface;
         VulkanDevice device;
+        VulkanExternalBuffer externalBuffer;
         VulkanSwapChain swapChain;
         VulkanPipeline pipeline;
         VulkanRenderer renderer;

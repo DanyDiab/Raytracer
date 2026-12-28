@@ -25,6 +25,9 @@ int main(int argc, char** argv){
 
     // FileOps::writeColorsToPPM(colors, sceneInfo.viewport.height, sceneInfo.viewport.width, "./img.ppm");
 
-    Vulkan vk;
+    Vulkan vk(
+        static_cast<std::uint32_t>(sceneInfo.viewport.width),
+        static_cast<std::uint32_t>(sceneInfo.viewport.height)
+    );
     vk.run();
 }

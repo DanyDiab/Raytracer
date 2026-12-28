@@ -24,6 +24,7 @@ struct SwapChainInfo {
 
 struct VulkanContext{
     GLFWwindow* window = nullptr;
+    VkExtent2D renderExtent{};
 
     VkInstance instance = VK_NULL_HANDLE;
     VkDebugUtilsMessengerEXT debugMessenger = VK_NULL_HANDLE;
