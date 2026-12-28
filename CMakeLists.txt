@@ -11,8 +11,6 @@ set(CMAKE_CUDA_SEPARATE_COMPILATION ON)
 option(BUILD_TESTING "Build and register Raytracer tests" OFF)
 include(CTest)
 
-find_package(glfw3 3.3.10 REQUIRED)
-find_package(CUDAToolkit REQUIRED)
 find_package(VulkanHeaders REQUIRED)
 find_package(Vulkan REQUIRED)
 
