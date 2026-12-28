@@ -27,12 +27,33 @@ namespace Raytracer{
             this->dir = dir / mag;
         }
 
-        __device__ glm::vec3 determineScatterDirection(Raytracer::Material& mat, glm::vec3& normal, curandState_t* state);
+        __device__ glm::vec3 determineScatterDirection(
+            const Raytracer::Material& mat,
+            const glm::vec3& normal,
+            curandState_t* state
+        );
 
-        __device__ Raytracer::HitRecord RayIntersectShapes(Raytracer::Hittable* hittables, const int numHittables);
+        __device__ void redirect(
+            const Raytracer::Material& matHit,
+            const glm::vec3& normal,
+            const float hitDistance,
+
+            curandState_t* prngState
+        );
+
+        __device__ Raytracer::HitRecord RayIntersectShapes(
+            Raytracer::Hittable* hittables,
+            const int numHittables
+        );
 
     };
-    __device__ Raytracer::Ray generateRayWithDeviation(CameraRayGenerationInfo camInfo, double currTime, int index, curandState_t* prngState);
+
+    __device__ Raytracer::Ray generateRayWithDeviation(
+        CameraRayGenerationInfo camInfo,
+        double currTime,
+        int index,
+        curandState_t* prngState
+    );
 
 
 

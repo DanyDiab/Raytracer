@@ -1,4 +1,4 @@
-#include "../headers/Camera/PBRRender.cuh"
+#include "../../headers/Camera/RenderModes/PBRRender.cuh"
 
 __device__ glm::vec3 PBRShade(
     const Raytracer::Ray& inRay,
@@ -33,10 +33,12 @@ __device__ glm::vec3 PBRShade(
 
     while (numBounced < maxBounces) {
 
-        glm::vec3 hitPoint = (ray.dir * hi.hitDistance) + ray.origin;
-
-        ray.dir = ray.determineScatterDirection(materialTable[hi.matIndex], hi.normal, prngState);
-        ray.origin = hitPoint + (ray.dir * .001f);
+        ray.redirect(
+            materialTable[hi.matIndex],
+            hi.normal,
+            hi.hitDistance,
+            prngState
+        );
 
         hi = BVH::trace(ray, nodes, primitives, materialTable);
         if (hi.hitDistance < 0.001f) {

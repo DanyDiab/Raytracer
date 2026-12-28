@@ -65,7 +65,7 @@ Scenes::SceneInfo LoadModelCornellBoxScene(){
     metallicSphereHit.materialIndex = metallicMaterial;
     primitives.shapeList.push_back(metallicSphereHit);
 
-    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./models/CODMonkey.glb");
+    Scenes::ScenePrimitives sp = FileOps::ModelReader::ReadModel("./Models/WetFloorSign_01.glb");
     const std::size_t modelMaterialOffset = primitives.materialTable.size();
     const std::size_t modelImageOffset = primitives.imageTable.size();
     primitives.imageTable.insert(

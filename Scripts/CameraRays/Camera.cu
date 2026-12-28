@@ -1,27 +1,32 @@
-#include <cstdint>
 #include <cuda_device_runtime_api.h>
 #include <cuda_runtime.h>
 
-#include "../headers/Util/GPUMemory.hpp"
-#include "../headers/RayHits/HitRecord.hpp"
 #include "../headers/Hittables/Hittable.cuh"
 #include "../headers/Hittables/BVH.cuh"
 
+#include "../headers/Util/GPUMemory.hpp"
 #include "../headers/Util/PRNG.cuh"
 #include "../headers/Util/Transform.hpp"
-#include "../headers/RayHits/Ray.cuh"
 #include "../headers/Util/PrintHelper.cuh"
-#include "../headers/Camera/CameraRayGenerationInfo.hpp"
-#include "../headers/Util/RayAveraging.cuh"
-#include "../headers/Camera/RenderFlags.hpp"
-#include "../headers/Camera/RenderModes.hpp"
-#include "../headers/Camera/DebugNormalsRender.cuh"
-#include "../headers/Camera/PBRRender.cuh"
 #include "../headers/Util/GPUTimer.cuh"
 #include "../headers/Util/ProgressBar.cuh"
-#include "../headers/Scenes/SceneInfo.hpp"
+
+#include "../headers/RayHits/Ray.cuh"
+#include "../headers/RayHits/HitRecord.hpp"
+
+#include "../headers/Camera/RenderFlags.hpp"
+#include "../headers/Camera/CameraRayGenerationInfo.hpp"
+#include "../headers/Camera/RenderModes/PBRRender.cuh"
+#include "../headers/Camera/PPFX/PostProcessing.cuh"
 #include "../headers/Camera/Camera.hpp"
 
+#include "../headers/Camera/RenderModes/RenderModes.hpp"
+#include "../headers/Camera/RenderModes/DebugNormalsRender.cuh"
+#include "../headers/Camera/RenderModes/DebugHeatmap.cuh"
+
+#include "../headers/Scenes/SceneInfo.hpp"
+
+#include <cstdint>
 #include <cuda_runtime.h>
 #include <driver_types.h>
 #include <glm/common.hpp>
@@ -36,8 +41,6 @@
 #include <memory>
 #include <optional>
 #include <vector>
-
-
 #include <chrono>
 #include <device_launch_parameters.h>
 #include <cuda/std/cmath>
@@ -86,13 +89,39 @@ __global__ void RenderPass(
         glm::vec3 color;
         switch(mode){
             case RenderOptions::RenderMode::D_NORMALS:
-                color = DebugNormalsShade(ray, nodes, primitives, MaterialTable, skyColor);
+                color = DebugNormalsShade(
+                    ray,
+                    nodes,
+                    primitives,
+                    MaterialTable,
+                    skyColor
+                );
+
                 break;
             case RenderOptions::RenderMode::PBR:
-                color = PBRShade(ray, &prngState, nodes, primitives, MaterialTable, textures,
-                                 skyColor, camInfo.camInfo.quality.maxNumBounces);
+                color = PBRShade(
+                    ray,
+                    &prngState,
+                    nodes,
+                    primitives,
+                    MaterialTable,
+                    textures,
+                    skyColor,
+                    camInfo.camInfo.quality.maxNumBounces
+                );
+
                 break;
             case RenderOptions::RenderMode::D_HEATMAP:
+                color = DebugHeatMapShade(
+                    ray,
+                    &prngState,
+                    nodes,
+                    primitives,
+                    MaterialTable,
+                    camInfo.camInfo.quality.maxNumBounces
+                );
+
+                break;
             default:
                 color = skyColor;
                 break;
@@ -343,7 +372,7 @@ std::vector<glm::vec3> Camera::Render(
 ){
     bool timerEnabled = flags & Flags::bitFor("-perf");
 
-    RenderOptions::RenderMode mode = RenderOptions::GetRenderMode(flags);
+    RenderOptions::RenderMode renderingMode = RenderOptions::GetRenderMode(flags);
 
     cudaStream_t stream;
 
@@ -358,6 +387,7 @@ std::vector<glm::vec3> Camera::Render(
 
     float left = transform.position.x - (width / 2.0f);
     float bot = transform.position.y - (height / 2.0f);
+
     BVH::BVH bvh = BVH::BVH(sceneInfo.primitives.shapeList);
 
     timer.addMarker("INIT GPU MEMORY");
@@ -393,7 +423,7 @@ std::vector<glm::vec3> Camera::Render(
         auto epoch = now.time_since_epoch();
         double currTime = std::chrono::duration_cast<std::chrono::nanoseconds>(epoch).count();
 
-        launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, mode, stream);
+        launchRenderPass(GPUmemory, numRays, camInfo, currTime, skyColor, renderingMode, stream);
 
         if(flags & Flags::bitFor("-pro")){
             progressData[i] = {
@@ -407,15 +437,9 @@ std::vector<glm::vec3> Camera::Render(
 
         timer.addMarker("Render Pass");
     }
-
-    int threads = 256;
-    int blocks = (numRays + threads - 1) / threads;
-
-    timer.addMarker("Ray Averaging");
-    AverageRayColors<<<blocks, threads, 0, stream>>>(GPUmemory.colors,numRays,samples);
-    timer.addMarker("Ray Averaging");
-
-
+    timer.addMarker("Post Processing");
+    PPFX::ApplyProcessing(GPUmemory.colors, renderingMode, numRays, stream, samples);
+    timer.addMarker("Post Processing");
 
     std::vector<glm::vec3> colors;
     colors.resize(numRays);
