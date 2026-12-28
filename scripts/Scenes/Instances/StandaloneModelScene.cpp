@@ -148,6 +148,21 @@ Scenes::SceneInfo LoadStandaloneModelScene() {
     sunSphere.materialIndex = lightMaterial;
     primitives.shapeList.push_back(sunSphere);
 
+    const glm::vec3 lampHeadPosition = originalCenter + modelRotation * (
+        glm::vec3(-3.92f, 6.45f, 1.91f) - originalCenter
+    );
+    const float lampLightRadius = lateralExtent * 0.025f;
+    const std::uint16_t lampLightMaterial = primitives.addMaterial({
+        .albedo = glm::vec3(1.0f),
+        .emittedColor = glm::vec3(3.0f, 2.4f, 1.5f)
+    });
+    Raytracer::Hittable lampLightSphere(Raytracer::Sphere{
+        .radius = lampLightRadius,
+        .position = lampHeadPosition
+    });
+    lampLightSphere.materialIndex = lampLightMaterial;
+    primitives.shapeList.push_back(lampLightSphere);
+
     return Scenes::SceneInfo{
         .primitives = std::move(primitives),
         .viewport = viewport,
