@@ -1,7 +1,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
-#include <glm/vec3.hpp>
+#include <glm/ext/vector_uint4_sized.hpp>
 #include <vulkan/vulkan.h>
 #if !defined(__linux__)
     #error "CUDA/Vulkan external interop is supported on Linux only"
@@ -11,6 +11,8 @@
 #include "../headers/Vulkan/VulkanExternalBuffer.hpp"
 
 namespace {
+
+static_assert(sizeof(glm::u8vec4) == 4);
 
 constexpr VkBufferUsageFlags sharedBufferUsage =
     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
@@ -55,10 +57,10 @@ VulkanExternalBuffer::~VulkanExternalBuffer(){
 void VulkanExternalBuffer::createBuffer(){
     const VkDeviceSize pixelCount =
         static_cast<VkDeviceSize>(ctx.renderExtent.width) * ctx.renderExtent.height;
-    if(pixelCount == 0 || pixelCount > std::numeric_limits<VkDeviceSize>::max() / sizeof(glm::vec3)){
+    if(pixelCount == 0 || pixelCount > std::numeric_limits<VkDeviceSize>::max() / sizeof(glm::u8vec4)){
         throw std::runtime_error("invalid render extent for the external pixel buffer");
     }
-    mSize = pixelCount * sizeof(glm::vec3);
+    mSize = pixelCount * sizeof(glm::u8vec4);
 
     VkPhysicalDeviceExternalBufferInfoKHR externalBufferInfo{};
     externalBufferInfo.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTERNAL_BUFFER_INFO_KHR;

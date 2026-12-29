@@ -36,8 +36,12 @@ VkSurfaceFormatKHR VulkanSwapChain::chooseSwapSurfaceFormat(const std::vector<Vk
             return format;
         }
     }
-    // the format we wanted was not specified, so take the first one
-    return availableFormats.at(0);
+    for(const auto& format : availableFormats){
+        if(format.format == VK_FORMAT_R8G8B8A8_UNORM && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR){
+            return format;
+        }
+    }
+    throw std::runtime_error("the surface does not support an RGBA8 swapchain format");
 }
 
 VkPresentModeKHR VulkanSwapChain::chooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availableModes) const{
@@ -88,6 +92,15 @@ void VulkanSwapChain::createSwapChain(){
     VkPresentModeKHR presentMode = chooseSwapPresentMode(scDetails.presentModes);
     VkExtent2D extent = chooseSwapExtent(scDetails.capabilities);
 
+    if(extent.width != ctx.renderExtent.width || extent.height != ctx.renderExtent.height){
+        throw std::runtime_error("swapchain extent does not match the CUDA render extent");
+    }
+    const VkImageUsageFlags swapchainUsage =
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    if((scDetails.capabilities.supportedUsageFlags & swapchainUsage) != swapchainUsage){
+        throw std::runtime_error("the surface does not support the required swapchain image usage");
+    }
+
     // pick how many images in the swap chain
     uint32_t imageCount = scDetails.capabilities.minImageCount + 1;
 
@@ -105,8 +118,7 @@ void VulkanSwapChain::createSwapChain(){
     createInfo.imageColorSpace = surfaceFormat.colorSpace;
     createInfo.imageExtent = extent;
     createInfo.imageArrayLayers = 1;
-    // we are rendering already, so this likely needs to be swapped to VK_IMAGE_USAGE_TRANSFER_DST_BIT
-    createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    createInfo.imageUsage = swapchainUsage;
 
     uint32_t queueFamilyIndices[] = {
         ctx.queueFamilies.graphicsFamily.value(),

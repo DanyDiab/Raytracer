@@ -10,13 +10,14 @@ class VulkanRenderer{
         VulkanRenderer(VulkanContext& context);
         ~VulkanRenderer();
 
-        void drawFrame();
+        void drawFrame(VkBuffer pixelBuffer, VkSemaphore cudaReadySemaphore);
 
     private:
         VulkanContext& ctx;
+        bool mCudaReadyWaited = false;
 
         void createCommandPool();
         void createCommandBuffer();
         void createSyncObjects();
-        void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex);
+        void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex, VkBuffer pixelBuffer);
 };

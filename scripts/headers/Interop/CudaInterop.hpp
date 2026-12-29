@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cuda_runtime_api.h>
-#include <glm/vec3.hpp>
+#include <glm/ext/vector_uint4_sized.hpp>
 
 #include "CudaHandoffInfo.hpp"
+
+static_assert(sizeof(glm::u8vec4) == 4);
 
 class CudaInterop{
     public:
@@ -14,14 +16,15 @@ class CudaInterop{
         CudaInterop& operator=(const CudaInterop&) = delete;
 
         void init(CudaHandoffInfo& handoffInfo);
+        void signalReady();
 
-        glm::vec3* pixelBuffer() const { return mPixelBuffer; }
+        glm::u8vec4* pixelBuffer() const { return mPixelBuffer; }
         cudaExternalSemaphore_t readySemaphore() const { return mReadySemaphore; }
 
     private:
         cudaExternalMemory_t mExternalMemory = nullptr;
         cudaExternalSemaphore_t mReadySemaphore = nullptr;
-        glm::vec3* mPixelBuffer = nullptr;
+        glm::u8vec4* mPixelBuffer = nullptr;
         int mCudaDevice = -1;
 
         int findMatchingCudaDevice(const CudaHandoffInfo& handoffInfo) const;

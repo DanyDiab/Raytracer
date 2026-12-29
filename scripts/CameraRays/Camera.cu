@@ -36,12 +36,14 @@
 #include <glm/vec3.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <vector>
 #include <chrono>
+#include <stdexcept>
 #include <device_launch_parameters.h>
 #include <cuda/std/cmath>
 
@@ -131,6 +133,30 @@ __global__ void RenderPass(
 
         prngStates[index] = prngState;
     }
+}
+
+__device__ std::uint8_t ToLinearUnorm8(float value){
+    value = fminf(fmaxf(value, 0.0f), 1.0f);
+    return static_cast<std::uint8_t>(value * 255.0f + 0.5f);
+}
+
+__global__ void PackLinearRgbToRgba8(
+    const glm::vec3* colors,
+    glm::u8vec4* outputPixels,
+    int numPixels
+){
+    const int index = threadIdx.x + blockDim.x * blockIdx.x;
+    if(index >= numPixels){
+        return;
+    }
+
+    const glm::vec3 color = colors[index];
+    outputPixels[index] = glm::u8vec4(
+        ToLinearUnorm8(color.r),
+        ToLinearUnorm8(color.g),
+        ToLinearUnorm8(color.b),
+        255
+    );
 }
 
 void UploadTextureHandleTable(
@@ -370,6 +396,27 @@ std::vector<glm::vec3> Camera::Render(
     int flags,
     std::optional<unsigned long long> seed
 ){
+    return RenderImpl(sceneInfo, flags, seed, nullptr);
+}
+
+void Camera::RenderToBuffer(
+    Scenes::SceneInfo& sceneInfo,
+    int flags,
+    glm::u8vec4* outputPixels,
+    std::optional<unsigned long long> seed
+){
+    if(outputPixels == nullptr){
+        throw std::invalid_argument("RenderToBuffer requires a CUDA pixel buffer");
+    }
+    RenderImpl(sceneInfo, flags, seed, outputPixels);
+}
+
+std::vector<glm::vec3> Camera::RenderImpl(
+    Scenes::SceneInfo& sceneInfo,
+    int flags,
+    std::optional<unsigned long long> seed,
+    glm::u8vec4* outputPixels
+){
     bool timerEnabled = flags & Flags::bitFor("-perf");
 
     RenderOptions::RenderMode renderingMode = RenderOptions::GetRenderMode(flags);
@@ -442,12 +489,36 @@ std::vector<glm::vec3> Camera::Render(
     timer.addMarker("Post Processing");
 
     std::vector<glm::vec3> colors;
-    colors.resize(numRays);
-    timer.addMarker("GPU TO CPU MEMCPY");
-    cudaMemcpy(colors.data(), GPUmemory.colors, numRays * sizeof(glm::vec3), cudaMemcpyDeviceToHost);
-    timer.addMarker("GPU TO CPU MEMCPY");
-    cudaStreamSynchronize(stream);
+    if(outputPixels != nullptr){
+        PackLinearRgbToRgba8<<<(numRays + 255) / 256, 256, 0, stream>>>(
+            GPUmemory.colors,
+            outputPixels,
+            numRays
+        );
+        cudaError_t status = cudaGetLastError();
+        if(status != cudaSuccess){
+            cudaStreamDestroy(stream);
+            releaseGPUMemory(GPUmemory);
+            throw std::runtime_error(
+                std::string("failed to launch RGBA8 packing kernel: ") + cudaGetErrorString(status)
+            );
+        }
+    }
+    else{
+        colors.resize(numRays);
+        timer.addMarker("GPU TO CPU MEMCPY");
+        cudaMemcpy(colors.data(), GPUmemory.colors, numRays * sizeof(glm::vec3), cudaMemcpyDeviceToHost);
+        timer.addMarker("GPU TO CPU MEMCPY");
+    }
 
+    cudaError_t syncStatus = cudaStreamSynchronize(stream);
+    if(syncStatus != cudaSuccess){
+        cudaStreamDestroy(stream);
+        releaseGPUMemory(GPUmemory);
+        throw std::runtime_error(
+            std::string("failed to finish CUDA camera render: ") + cudaGetErrorString(syncStatus)
+        );
+    }
     if(timerEnabled){
         timer.printAllGroupTimes();
     }

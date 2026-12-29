@@ -91,7 +91,7 @@ void CudaInterop::init(CudaHandoffInfo& handoffInfo){
             cudaExternalMemoryGetMappedBuffer(&mappedBuffer, mExternalMemory, &bufferDesc),
             "cudaExternalMemoryGetMappedBuffer"
         );
-        mPixelBuffer = static_cast<glm::vec3*>(mappedBuffer);
+        mPixelBuffer = static_cast<glm::u8vec4*>(mappedBuffer);
 
         cudaExternalSemaphoreHandleDesc semaphoreHandleDesc{};
         semaphoreHandleDesc.type = cudaExternalSemaphoreHandleTypeOpaqueFd;
@@ -111,6 +111,18 @@ void CudaInterop::init(CudaHandoffInfo& handoffInfo){
         destroyResources();
         throw;
     }
+}
+
+void CudaInterop::signalReady(){
+    if(mReadySemaphore == nullptr){
+        throw std::runtime_error("CUDA interop is not initialized");
+    }
+
+    cudaExternalSemaphoreSignalParams signalParams{};
+    checkCuda(
+        cudaSignalExternalSemaphoresAsync(&mReadySemaphore, &signalParams, 1, nullptr),
+        "cudaSignalExternalSemaphoresAsync"
+    );
 }
 
 void CudaInterop::destroyResources(){

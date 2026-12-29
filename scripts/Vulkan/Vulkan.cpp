@@ -61,6 +61,10 @@ CudaHandoffInfo Vulkan::handoffToCuda(){
 void Vulkan::run(){
     while(!glfwWindowShouldClose(ctx.window)){
         glfwPollEvents();
-        renderer.drawFrame();
+        renderer.drawFrame(externalBuffer.buffer(), externalSemaphore.semaphore());
+    }
+
+    if(vkDeviceWaitIdle(ctx.Ldevice) != VK_SUCCESS){
+        throw std::runtime_error("failed to wait for Vulkan work before CUDA interop teardown");
     }
 }

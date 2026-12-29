@@ -7,6 +7,7 @@
 #include "CamInfo.hpp"
 
 #include <cuda_runtime.h>
+#include <glm/ext/vector_uint4_sized.hpp>
 #include <glm/vec3.hpp>
 #include <memory>
 #include <vector>
@@ -39,7 +40,21 @@ class Camera{
             std::optional<unsigned long long> seed = std::nullopt
         );
 
+        void RenderToBuffer(
+            Scenes::SceneInfo& sceneInfo,
+            int renderingFlags,
+            glm::u8vec4* outputPixels,
+            std::optional<unsigned long long> seed = std::nullopt
+        );
+
     private:
+        std::vector<glm::vec3> RenderImpl(
+            Scenes::SceneInfo& sceneInfo,
+            int renderingFlags,
+            std::optional<unsigned long long> seed,
+            glm::u8vec4* outputPixels
+        );
+
         Raytracer::Transform transform;
         std::vector<Raytracer::Ray> rays;
         std::vector<Raytracer::HitRecord> hitRecords;
