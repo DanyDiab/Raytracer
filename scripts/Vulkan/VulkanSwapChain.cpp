@@ -30,18 +30,54 @@ VulkanSwapChain::~VulkanSwapChain(){
     vkDestroySwapchainKHR(ctx.Ldevice, ctx.swapChain, nullptr);
 }
 
+bool VulkanSwapChain::isSurfaceFormatSuitable(const VkSurfaceFormatKHR& format) const{
+    switch(format.format){
+        case VK_FORMAT_R8G8B8A8_UNORM:
+        case VK_FORMAT_R8G8B8A8_SNORM:
+        case VK_FORMAT_R8G8B8A8_USCALED:
+        case VK_FORMAT_R8G8B8A8_SSCALED:
+        case VK_FORMAT_R8G8B8A8_UINT:
+        case VK_FORMAT_R8G8B8A8_SINT:
+        case VK_FORMAT_R8G8B8A8_SRGB:
+            return true;
+        default:
+            return false;
+    }
+}
+
+int VulkanSwapChain::rateSurfaceFormat(const VkSurfaceFormatKHR& format) const{
+    switch(format.format){
+        case VK_FORMAT_R8G8B8A8_UNORM:
+            return 1000;
+        case VK_FORMAT_R8G8B8A8_SRGB:
+            return 500;
+        default:
+            return 100;
+    }
+}
+
 VkSurfaceFormatKHR VulkanSwapChain::chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats) const{
+    int bestScore = -1;
+    VkSurfaceFormatKHR bestFormat{};
+
     for(const auto& format : availableFormats){
-        if(format.format == VK_FORMAT_R8G8B8A8_SRGB && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR){
-            return format;
+        if(!isSurfaceFormatSuitable(format)){
+            continue;
+        }
+
+        const int score = rateSurfaceFormat(format);
+        if(score > bestScore){
+            bestScore = score;
+            bestFormat = format;
         }
     }
-    for(const auto& format : availableFormats){
-        if(format.format == VK_FORMAT_R8G8B8A8_UNORM && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR){
-            return format;
-        }
+
+    if(bestScore < 0){
+        throw std::runtime_error(
+            "the surface has no supported RGBA8 format; BGRA8 formats are not supported yet"
+        );
     }
-    throw std::runtime_error("the surface does not support an RGBA8 swapchain format");
+    return bestFormat;
 }
 
 VkPresentModeKHR VulkanSwapChain::chooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availableModes) const{
