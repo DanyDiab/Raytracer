@@ -30,41 +30,41 @@ VulkanSwapChain::~VulkanSwapChain(){
     vkDestroySwapchainKHR(ctx.Ldevice, ctx.swapChain, nullptr);
 }
 
-bool VulkanSwapChain::isSurfaceFormatSuitable(const VkSurfaceFormatKHR& format) const{
-    switch(format.format){
-        case VK_FORMAT_R8G8B8A8_UNORM:
-        case VK_FORMAT_R8G8B8A8_SNORM:
-        case VK_FORMAT_R8G8B8A8_USCALED:
-        case VK_FORMAT_R8G8B8A8_SSCALED:
-        case VK_FORMAT_R8G8B8A8_UINT:
-        case VK_FORMAT_R8G8B8A8_SINT:
-        case VK_FORMAT_R8G8B8A8_SRGB:
-            return true;
-        default:
-            return false;
-    }
-}
-
 int VulkanSwapChain::rateSurfaceFormat(const VkSurfaceFormatKHR& format) const{
     switch(format.format){
+        case VK_FORMAT_R8_UNORM:
+        case VK_FORMAT_R8G8_UNORM:
+        case VK_FORMAT_R8G8B8_UNORM:
+        case VK_FORMAT_B8G8R8_UNORM:
         case VK_FORMAT_R8G8B8A8_UNORM:
+        case VK_FORMAT_B8G8R8A8_UNORM:
+        case VK_FORMAT_R16_UNORM:
+        case VK_FORMAT_R16G16_UNORM:
+        case VK_FORMAT_R16G16B16_UNORM:
+        case VK_FORMAT_R16G16B16A16_UNORM:
             return 1000;
+        case VK_FORMAT_R8G8B8_SRGB:
+        case VK_FORMAT_B8G8R8_SRGB:
         case VK_FORMAT_R8G8B8A8_SRGB:
+        case VK_FORMAT_B8G8R8A8_SRGB:
             return 500;
         default:
-            return 100;
+            return 0;
     }
 }
 
 VkSurfaceFormatKHR VulkanSwapChain::chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats) const{
+    if(availableFormats.empty()){
+        throw std::runtime_error("the surface advertises no swapchain formats");
+    }
+    if(availableFormats.size() == 1 && availableFormats.front().format == VK_FORMAT_UNDEFINED){
+        return {VK_FORMAT_R8G8B8A8_UNORM, availableFormats.front().colorSpace};
+    }
+
     int bestScore = -1;
     VkSurfaceFormatKHR bestFormat{};
 
     for(const auto& format : availableFormats){
-        if(!isSurfaceFormatSuitable(format)){
-            continue;
-        }
-
         const int score = rateSurfaceFormat(format);
         if(score > bestScore){
             bestScore = score;
@@ -72,11 +72,6 @@ VkSurfaceFormatKHR VulkanSwapChain::chooseSwapSurfaceFormat(const std::vector<Vk
         }
     }
 
-    if(bestScore < 0){
-        throw std::runtime_error(
-            "the surface has no supported RGBA8 format; BGRA8 formats are not supported yet"
-        );
-    }
     return bestFormat;
 }
 
