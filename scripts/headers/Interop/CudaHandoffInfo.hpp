@@ -11,4 +11,5 @@ struct CudaHandoffInfo{
     std::uint64_t externalMemoryAllocationSize = 0;
     std::uint64_t externalBufferSize = 0;
     bool externalMemoryDedicated = false;
+    bool swapRedBlue = false;
 };

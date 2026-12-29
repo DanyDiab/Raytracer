@@ -44,6 +44,7 @@ class Camera{
             Scenes::SceneInfo& sceneInfo,
             int renderingFlags,
             glm::u8vec4* outputPixels,
+            bool swapRedBlue,
             std::optional<unsigned long long> seed = std::nullopt
         );
 
@@ -52,7 +53,8 @@ class Camera{
             Scenes::SceneInfo& sceneInfo,
             int renderingFlags,
             std::optional<unsigned long long> seed,
-            glm::u8vec4* outputPixels
+            glm::u8vec4* outputPixels,
+            bool swapRedBlue
         );
 
         Raytracer::Transform transform;

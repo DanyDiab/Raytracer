@@ -143,7 +143,8 @@ __device__ std::uint8_t ToLinearUnorm8(float value){
 __global__ void PackLinearRgbToRgba8(
     const glm::vec3* colors,
     glm::u8vec4* outputPixels,
-    int numPixels
+    int numPixels,
+    bool swapRedBlue
 ){
     const int index = threadIdx.x + blockDim.x * blockIdx.x;
     if(index >= numPixels){
@@ -151,12 +152,12 @@ __global__ void PackLinearRgbToRgba8(
     }
 
     const glm::vec3 color = colors[index];
-    outputPixels[index] = glm::u8vec4(
-        ToLinearUnorm8(color.r),
-        ToLinearUnorm8(color.g),
-        ToLinearUnorm8(color.b),
-        255
-    );
+    const std::uint8_t r = ToLinearUnorm8(color.r);
+    const std::uint8_t g = ToLinearUnorm8(color.g);
+    const std::uint8_t b = ToLinearUnorm8(color.b);
+    outputPixels[index] = swapRedBlue
+        ? glm::u8vec4(b, g, r, 255)
+        : glm::u8vec4(r, g, b, 255);
 }
 
 void UploadTextureHandleTable(
@@ -396,26 +397,28 @@ std::vector<glm::vec3> Camera::Render(
     int flags,
     std::optional<unsigned long long> seed
 ){
-    return RenderImpl(sceneInfo, flags, seed, nullptr);
+    return RenderImpl(sceneInfo, flags, seed, nullptr, false);
 }
 
 void Camera::RenderToBuffer(
     Scenes::SceneInfo& sceneInfo,
     int flags,
     glm::u8vec4* outputPixels,
+    bool swapRedBlue,
     std::optional<unsigned long long> seed
 ){
     if(outputPixels == nullptr){
         throw std::invalid_argument("RenderToBuffer requires a CUDA pixel buffer");
     }
-    RenderImpl(sceneInfo, flags, seed, outputPixels);
+    RenderImpl(sceneInfo, flags, seed, outputPixels, swapRedBlue);
 }
 
 std::vector<glm::vec3> Camera::RenderImpl(
     Scenes::SceneInfo& sceneInfo,
     int flags,
     std::optional<unsigned long long> seed,
-    glm::u8vec4* outputPixels
+    glm::u8vec4* outputPixels,
+    bool swapRedBlue
 ){
     bool timerEnabled = flags & Flags::bitFor("-perf");
 
@@ -493,7 +496,8 @@ std::vector<glm::vec3> Camera::RenderImpl(
         PackLinearRgbToRgba8<<<(numRays + 255) / 256, 256, 0, stream>>>(
             GPUmemory.colors,
             outputPixels,
-            numRays
+            numRays,
+            swapRedBlue
         );
         cudaError_t status = cudaGetLastError();
         if(status != cudaSuccess){

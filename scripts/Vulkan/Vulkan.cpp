@@ -52,6 +52,9 @@ CudaHandoffInfo Vulkan::handoffToCuda(){
     handoffInfo.externalMemoryAllocationSize = externalBuffer.allocationSize();
     handoffInfo.externalBufferSize = externalBuffer.size();
     handoffInfo.externalMemoryDedicated = true;
+    handoffInfo.swapRedBlue =
+        ctx.swapChainInfo.swapChainImageFormat == VK_FORMAT_B8G8R8A8_UNORM ||
+        ctx.swapChainInfo.swapChainImageFormat == VK_FORMAT_B8G8R8A8_SRGB;
     handoffInfo.externalMemoryFd = externalBuffer.releaseExportedMemoryFd();
     handoffInfo.externalSemaphoreFd = externalSemaphore.releaseExportedSemaphoreFd();
     cudaHandoffTaken = true;

@@ -34,7 +34,12 @@ int main(int argc, char** argv){
     CudaInterop cuda;
     CudaHandoffInfo handoffInfo = vk.handoffToCuda();
     cuda.init(handoffInfo);
-    sceneInfo.camera.RenderToBuffer(sceneInfo, renderingFlags, cuda.pixelBuffer());
+    sceneInfo.camera.RenderToBuffer(
+        sceneInfo,
+        renderingFlags,
+        cuda.pixelBuffer(),
+        handoffInfo.swapRedBlue
+    );
     cuda.signalReady();
 
     vk.run();
