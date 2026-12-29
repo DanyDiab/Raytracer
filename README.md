@@ -1,10 +1,11 @@
 # What Is This?
 
-This is a path tracing engine built in C++ with CUDA, it has support for the following:
+This is a path tracing engine built in C++ with CUDA for rendering and Vulkan for presenting, it has support for the following:
 - Path tracing on the **GPU** with **CUDA**
 - A CPU-built, GPU-traversed **BVH** (bounding volume hierarchy) to cull ray–shape intersection tests
 - *Triangles* and *Spheres*, with a per-object material (albedo, emission, metallic with roughness, and transmission with index of refraction)
 - Perspective **and** Orthographic (yes!, wow! OrthoGraphic!!!) cameras with adjustable FOVs
+- Custom CUDA <-> Vulkan interop layer to avoid CPU as a middle man
 - Obj Reader and Gltf Readers
 - Some Command Line Flags: `-dn` debug normals, `-pro` progress output, `-perf` performance metrics, and `-hm` heatmap rendering
 - A Scene Cost Estimator which estimates the cost of a scene at different SPP (Samples Per Pixel)
@@ -44,10 +45,9 @@ Cornell box:
 3. run ```cmake --build --preset release``` to compile the project
 4. run ```./build/Raytracer``` 
   - You can add ```-perf``` (show timing metrics) or ```-pro``` (show progress while rendering) flags
-
 ## In Progress | Whats next
-- Vulkan Capabilities
 - Scene Tools
+- Vulkan Rendering Tools using a UI
 - clear coat material support
 - More in-depth performance testing
 - BVH visualization
