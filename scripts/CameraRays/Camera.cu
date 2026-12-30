@@ -10,6 +10,7 @@
 #include "../headers/Util/PrintHelper.cuh"
 #include "../headers/Util/GPUTimer.cuh"
 #include "../headers/Util/ProgressBar.cuh"
+#include "../headers/Util/KeyboardInputReader.hpp""
 
 #include "../headers/RayHits/Ray.cuh"
 #include "../headers/RayHits/HitRecord.hpp"
@@ -46,6 +47,12 @@
 #include <stdexcept>
 #include <device_launch_parameters.h>
 #include <cuda/std/cmath>
+
+void Camera::registerCamKeysWithInput(){
+    for(const auto& key : GLFWCamMoveKeys){
+        Input::registerKeyIntoMap(key);
+    }
+}
 
 Camera::Camera(ViewportInfo vi, CamInfo camInfo) {
     transform = {
@@ -482,8 +489,6 @@ std::vector<glm::vec3> Camera::RenderImpl(
         progressData.resize(samples);
     }
 
-
-
     timer.addMarker("Render Pass");
     for(int i = 0; i < samples; i++){
         auto now = std::chrono::system_clock::now();
@@ -548,4 +553,13 @@ std::vector<glm::vec3> Camera::RenderImpl(
     releaseGPUMemory(GPUmemory);
 
     return colors;
+}
+
+
+void Camera::Update(){
+    for(const auto& key : GLFWCamMoveKeys){
+        if(Input::Pressed(key)){
+            std::cout << "something is pressed";
+        }
+    }
 }

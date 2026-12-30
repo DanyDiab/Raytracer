@@ -1,4 +1,5 @@
 #include <memory>
+#include "../headers/Util/KeyboardInputReader.hpp"
 #include "../headers/Util/Window.hpp"
 
 int Window::createWindow(){
@@ -12,6 +13,7 @@ int Window::createWindow(){
     }
 
     glfwMakeContextCurrent(window);
+    registerKeyboardInputReader(window);
 
     return 1;
 }

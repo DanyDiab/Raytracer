@@ -2,4 +2,19 @@
 
 #include <GLFW/glfw3.h>
 
-void registerKeyboardInputReader(GLFWwindow* window);
+namespace Input{
+    void registerKeyboardInputReader(GLFWwindow* window);
+    
+    void registerKeyIntoMap(int key);
+
+    void RemoveKeyFromMap(int key);
+
+    bool Pressed(int key);
+}
+
+
+
+
+
+
+

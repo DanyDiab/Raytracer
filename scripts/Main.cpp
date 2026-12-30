@@ -26,7 +26,8 @@ void renderFrames(int argc, char** argv){
     Scenes::SceneInfo sceneInfo = Scenes::LoadScene(sceneToLoad);
 
     for(int i = 0; i < numFrames; i++){
-
+        sceneInfo.camera.Update();
+        
         std::vector<glm::vec3> colors = sceneInfo.camera.Render(sceneInfo, renderingFlags);
         for (glm::vec3& color : colors) {
             color *= sceneInfo.exposure;
@@ -38,7 +39,7 @@ void renderFrames(int argc, char** argv){
             colors, sceneInfo.viewport.height, sceneInfo.viewport.width, frameFileName.str()
         );
 
-        Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f / framesPerSecond);
+        // Scenes::advanceSceneFrame(sceneToLoad, sceneInfo, 1.0f / framesPerSecond);
     }
 }
 

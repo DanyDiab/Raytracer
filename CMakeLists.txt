@@ -123,6 +123,7 @@ collect_sources(RAYTRACER_CORE_SOURCES ${SOURCE_DIRS})
 list(REMOVE_DUPLICATES RAYTRACER_CORE_SOURCES)
 list(REMOVE_ITEM RAYTRACER_CORE_SOURCES
     "${MISC_DIR}/Window.cpp"
+    "${MISC_DIR}/KeyboardInputReader.cpp"
     "${MISC_DIR}/PpmWriter.cpp"
     "${MISC_DIR}/vulkanTest.cpp"
 )
@@ -226,6 +227,7 @@ set_target_properties(PerformanceInfo PROPERTIES
 add_executable(Raytracer
     "${SCRIPTSDIR}/Main.cpp"
     "${MISC_DIR}/Window.cpp"
+    "${MISC_DIR}/KeyboardInputReader.cpp"
     "${MISC_DIR}/PpmWriter.cpp"
 )
 
@@ -242,6 +244,7 @@ set_target_properties(Raytracer PROPERTIES
 
 add_executable(VulkanTriangle
     "${SCRIPTSDIR}/VulkanMain.cpp"
+    "${MISC_DIR}/KeyboardInputReader.cpp"
     "${SCRIPTSDIR}/Interop/CudaInterop.cu"
     "${SCRIPTSDIR}/shaders/ShaderLoader.cpp"
     ${VULKAN_SOURCES}

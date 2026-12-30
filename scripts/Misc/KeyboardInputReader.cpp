@@ -1,26 +1,44 @@
 #include "../headers/Util/KeyboardInputReader.hpp"
+#include "GLFW/glfw3.h"
 
 #include <iostream>
+#include <stdexcept>
 #include <string>
+#include <unordered_map>
 
 namespace {
-void onKeyboardInput(GLFWwindow* window, int key, int scancode, int action, int) {
-    if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
-        glfwSetWindowShouldClose(window, GLFW_TRUE);
-    }
 
-    if (action != GLFW_PRESS && action != GLFW_RELEASE && action != GLFW_REPEAT) {
+    std::unordered_map<int, int> keyMap;
+
+    void onKeyboardInput(GLFWwindow* window, int key, int scancode, int action, int) {
+        if(!keyMap.contains(key)) return;
+
+        keyMap[key] = action;
+    }
+}
+
+void Input::registerKeyIntoMap(int key){
+    if(keyMap.contains(key)){
         return;
     }
 
-    const char* keyName = glfwGetKeyName(key, scancode);
-    const std::string name = keyName ? keyName : std::to_string(key);
-    const char* event = action == GLFW_PRESS ? "pressed" :
-                        action == GLFW_RELEASE ? "released" : "repeated";
-    std::cout << "Key " << name << ' ' << event << '\n';
-}
+    keyMap[key] = GLFW_RELEASE;
 }
 
-void registerKeyboardInputReader(GLFWwindow* window) {
+void Input::RemoveKeyFromMap(int key){
+    if(!keyMap.contains(key)){
+        return;
+    }
+
+    keyMap.erase(key);
+}
+
+bool Input::Pressed(int key){
+    if(!keyMap.contains(key)) return false;
+
+    return keyMap[key] == GLFW_PRESS;
+}
+
+void Input::registerKeyboardInputReader(GLFWwindow* window) {
     glfwSetKeyCallback(window, onKeyboardInput);
 }

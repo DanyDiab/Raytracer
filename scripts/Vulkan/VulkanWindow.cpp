@@ -3,6 +3,7 @@
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 
+#include "../headers/Util/KeyboardInputReader.hpp"
 #include "../headers/Vulkan/VulkanWindow.hpp"
 
 VulkanWindow::VulkanWindow(
@@ -34,6 +35,8 @@ VulkanWindow::VulkanWindow(
         glfwTerminate();
         throw std::runtime_error("GLFW createWindow failed");
     }
+
+    registerKeyboardInputReader(ctx.window);
 }
 
 VulkanWindow::~VulkanWindow(){

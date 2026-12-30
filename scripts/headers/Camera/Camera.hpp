@@ -13,6 +13,7 @@
 #include <memory>
 #include <vector>
 #include <optional>
+#include "GLFW/glfw3.h"
 
 namespace Scenes{
     struct SceneInfo;
@@ -50,6 +51,8 @@ class Camera{
             std::optional<unsigned long long> seed = std::nullopt
         );
 
+        void Update();
+
     private:
         std::vector<glm::vec3> RenderImpl(
             Scenes::SceneInfo& sceneInfo,
@@ -59,9 +62,14 @@ class Camera{
             bool swapRedBlue
         );
 
+        void registerCamKeysWithInput();
         Raytracer::Transform transform;
         std::vector<Raytracer::Ray> rays;
         std::vector<Raytracer::HitRecord> hitRecords;
+
+        std::vector<int> GLFWCamMoveKeys{
+            GLFW_KEY_W
+        };
 
 
 };
