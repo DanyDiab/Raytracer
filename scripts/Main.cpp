@@ -14,7 +14,7 @@
 #include <sstream>
 #include <vector>
 
-constexpr int numFrames = 1;
+constexpr int numFrames = 100;
 constexpr int framesPerSecond = 30;
 
 const std::string frameDir = "./Frames/Sponza/";
