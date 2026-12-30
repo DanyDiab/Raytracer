@@ -3,6 +3,7 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CUDA_TOOLKIT_VERSION="${CUDA_TOOLKIT_VERSION:-12-8}"
+CUDA_TOOLKIT_ROOT="/usr/local/cuda-${CUDA_TOOLKIT_VERSION//-/.}"
 MINIMUM_CMAKE_VERSION=3.27
 
 if ! command -v apt-get >/dev/null 2>&1; then
@@ -43,14 +44,14 @@ fi
 
 source /etc/os-release
 
-for CUDA_NVCC in /usr/local/cuda/bin/nvcc /usr/local/cuda-*/bin/nvcc; do
-    if ! command -v nvcc >/dev/null 2>&1 && [[ -x "$CUDA_NVCC" ]]; then
-        export PATH="$(dirname -- "$CUDA_NVCC"):$PATH"
-        break
-    fi
-done
+has_cuda_toolkit_headers() {
+    [[ -x "$CUDA_TOOLKIT_ROOT/bin/nvcc" ]] && {
+        [[ -f "$CUDA_TOOLKIT_ROOT/include/curand_kernel.h" ]] ||
+        [[ -f "$CUDA_TOOLKIT_ROOT/targets/x86_64-linux/include/curand_kernel.h" ]]
+    }
+}
 
-if ! command -v nvcc >/dev/null 2>&1 || ! command -v ncu >/dev/null 2>&1; then
+if ! has_cuda_toolkit_headers || ! command -v ncu >/dev/null 2>&1; then
     case "${ID}:${VERSION_ID}" in
         ubuntu:22.04) CUDA_REPO_DISTRO=ubuntu2204 ;;
         ubuntu:24.04) CUDA_REPO_DISTRO=ubuntu2404 ;;
@@ -77,16 +78,21 @@ if ! command -v nvcc >/dev/null 2>&1 || ! command -v ncu >/dev/null 2>&1; then
     CUDA_KEYRING_DEB=""
 
     "${APT[@]}" update
-    if ! command -v nvcc >/dev/null 2>&1; then
+    if ! has_cuda_toolkit_headers; then
         # Install only the toolkit; cloud VM images should manage their own NVIDIA driver.
         "${APT[@]}" install -y --no-install-recommends "cuda-toolkit-${CUDA_TOOLKIT_VERSION}"
-        export PATH="/usr/local/cuda-${CUDA_TOOLKIT_VERSION//-/.}/bin:/usr/local/cuda/bin:$PATH"
     fi
     if ! command -v ncu >/dev/null 2>&1; then
         "${APT[@]}" install -y --no-install-recommends nsight-compute
     fi
 fi
 
+export PATH="$CUDA_TOOLKIT_ROOT/bin:$PATH"
+if ! has_cuda_toolkit_headers; then
+    printf 'Error: CUDA Toolkit %s or its CURAND headers are unavailable under %s.\n' \
+        "$CUDA_TOOLKIT_VERSION" "$CUDA_TOOLKIT_ROOT" >&2
+    exit 1
+fi
 if ! command -v nvcc >/dev/null 2>&1; then
     printf 'Error: CUDA Toolkit is required, but nvcc is still unavailable on PATH.\n' >&2
     exit 1
