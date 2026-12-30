@@ -3,7 +3,8 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CUDA_TOOLKIT_VERSION="${CUDA_TOOLKIT_VERSION:-12-8}"
-CUDA_TOOLKIT_ROOT="/usr/local/cuda-${CUDA_TOOLKIT_VERSION//-/.}"
+CUDA_TOOLKIT_ROOT="${CUDA_TOOLKIT_ROOT:-}"
+INSTALL_NSIGHT_COMPUTE="${INSTALL_NSIGHT_COMPUTE:-0}"
 MINIMUM_CMAKE_VERSION=3.27
 
 if ! command -v apt-get >/dev/null 2>&1; then
@@ -45,19 +46,74 @@ fi
 source /etc/os-release
 
 has_cuda_toolkit_headers() {
-    [[ -x "$CUDA_TOOLKIT_ROOT/bin/nvcc" ]] && {
-        [[ -f "$CUDA_TOOLKIT_ROOT/include/curand_kernel.h" ]] ||
-        [[ -f "$CUDA_TOOLKIT_ROOT/targets/x86_64-linux/include/curand_kernel.h" ]]
+    local toolkit_root="$1"
+    [[ -x "$toolkit_root/bin/nvcc" ]] && {
+        [[ -f "$toolkit_root/include/curand_kernel.h" ]] ||
+        [[ -f "$toolkit_root/targets/x86_64-linux/include/curand_kernel.h" ]]
     }
 }
 
-if ! has_cuda_toolkit_headers || ! command -v ncu >/dev/null 2>&1; then
+find_cuda_toolkit_root() {
+    local candidates=()
+    local nvcc_path
+    local toolkit_root
+
+    if command -v nvcc >/dev/null 2>&1; then
+        nvcc_path="$(readlink -f "$(command -v nvcc)" 2>/dev/null || true)"
+        if [[ -n "$nvcc_path" ]]; then
+            candidates+=("$(dirname "$(dirname "$nvcc_path")")")
+        fi
+    fi
+
+    for toolkit_root in /usr/local/cuda /usr/local/cuda-*; do
+        if [[ -d "$toolkit_root" ]]; then
+            candidates+=("$toolkit_root")
+        fi
+    done
+
+    for toolkit_root in "${candidates[@]}"; do
+        if has_cuda_toolkit_headers "$toolkit_root" &&
+            "$toolkit_root/bin/nvcc" --version >/dev/null 2>&1; then
+            printf '%s\n' "$toolkit_root"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if [[ "$INSTALL_NSIGHT_COMPUTE" != 0 && "$INSTALL_NSIGHT_COMPUTE" != 1 ]]; then
+    printf 'Error: set INSTALL_NSIGHT_COMPUTE to 1 or 0.\n' >&2
+    exit 1
+fi
+
+if [[ -n "$CUDA_TOOLKIT_ROOT" ]]; then
+    if ! has_cuda_toolkit_headers "$CUDA_TOOLKIT_ROOT" ||
+        ! "$CUDA_TOOLKIT_ROOT/bin/nvcc" --version >/dev/null 2>&1; then
+        printf 'Error: CUDA_TOOLKIT_ROOT does not contain a working CUDA Toolkit: %s\n' \
+            "$CUDA_TOOLKIT_ROOT" >&2
+        exit 1
+    fi
+    CUDA_TOOLKIT_ROOT="$(cd -- "$CUDA_TOOLKIT_ROOT" && pwd -P)"
+else
+    CUDA_TOOLKIT_ROOT="$(find_cuda_toolkit_root || true)"
+fi
+
+NEED_CUDA_TOOLKIT=0
+if [[ -z "$CUDA_TOOLKIT_ROOT" ]]; then
+    NEED_CUDA_TOOLKIT=1
+fi
+NEED_NSIGHT_COMPUTE=0
+if [[ "$INSTALL_NSIGHT_COMPUTE" == 1 ]] && ! command -v ncu >/dev/null 2>&1; then
+    NEED_NSIGHT_COMPUTE=1
+fi
+
+if (( NEED_CUDA_TOOLKIT || NEED_NSIGHT_COMPUTE )); then
     case "${ID}:${VERSION_ID}" in
         ubuntu:22.04) CUDA_REPO_DISTRO=ubuntu2204 ;;
         ubuntu:24.04) CUDA_REPO_DISTRO=ubuntu2404 ;;
         debian:12) CUDA_REPO_DISTRO=debian12 ;;
         *)
-            printf 'Error: automatic CUDA/Nsight Compute installation is unsupported on %s.\n' \
+            printf 'Error: automatic NVIDIA package installation is unsupported on %s.\n' \
                 "${PRETTY_NAME:-$ID $VERSION_ID}" >&2
             exit 1
             ;;
@@ -78,32 +134,43 @@ if ! has_cuda_toolkit_headers || ! command -v ncu >/dev/null 2>&1; then
     CUDA_KEYRING_DEB=""
 
     "${APT[@]}" update
-    if ! has_cuda_toolkit_headers; then
+    if (( NEED_CUDA_TOOLKIT )); then
         # Install only the toolkit; cloud VM images should manage their own NVIDIA driver.
-        "${APT[@]}" install -y --no-install-recommends "cuda-toolkit-${CUDA_TOOLKIT_VERSION}"
+        if ! "${APT[@]}" install -y --no-install-recommends "cuda-toolkit-${CUDA_TOOLKIT_VERSION}"; then
+            printf 'Error: CUDA Toolkit installation failed. This installer does not install or change NVIDIA drivers.\n' >&2
+            exit 1
+        fi
+        CUDA_TOOLKIT_ROOT="$(find_cuda_toolkit_root || true)"
+        if [[ -z "$CUDA_TOOLKIT_ROOT" ]]; then
+            printf 'Error: CUDA Toolkit installation completed, but no working toolkit was found.\n' >&2
+            exit 1
+        fi
     fi
-    if ! command -v ncu >/dev/null 2>&1; then
+    if (( NEED_NSIGHT_COMPUTE )); then
         "${APT[@]}" install -y --no-install-recommends nsight-compute
     fi
 fi
 
 export PATH="$CUDA_TOOLKIT_ROOT/bin:$PATH"
-if ! has_cuda_toolkit_headers; then
-    printf 'Error: CUDA Toolkit %s or its CURAND headers are unavailable under %s.\n' \
-        "$CUDA_TOOLKIT_VERSION" "$CUDA_TOOLKIT_ROOT" >&2
-    exit 1
-fi
-if ! command -v nvcc >/dev/null 2>&1; then
-    printf 'Error: CUDA Toolkit is required, but nvcc is still unavailable on PATH.\n' >&2
-    exit 1
-fi
-if ! command -v ncu >/dev/null 2>&1; then
-    printf 'Error: Nsight Compute installation completed, but ncu is still unavailable on PATH.\n' >&2
+hash -r
+CUDA_COMPILER="$CUDA_TOOLKIT_ROOT/bin/nvcc"
+if ! has_cuda_toolkit_headers "$CUDA_TOOLKIT_ROOT" ||
+    ! "$CUDA_COMPILER" --version >/dev/null 2>&1; then
+    printf 'Error: a working CUDA Toolkit with CURAND headers is required; checked %s.\n' \
+        "$CUDA_TOOLKIT_ROOT" >&2
     exit 1
 fi
 
-printf 'Using CUDA compiler: %s\n' "$(command -v nvcc)"
-printf 'Using Nsight Compute: %s\n' "$(command -v ncu)"
+printf 'Using CUDA Toolkit: %s\n' "$CUDA_TOOLKIT_ROOT"
+printf 'Using CUDA compiler: %s\n' "$CUDA_COMPILER"
+if command -v ncu >/dev/null 2>&1; then
+    printf 'Using Nsight Compute: %s\n' "$(command -v ncu)"
+elif [[ "$INSTALL_NSIGHT_COMPUTE" == 1 ]]; then
+    printf 'Error: Nsight Compute installation completed, but ncu is still unavailable on PATH.\n' >&2
+    exit 1
+else
+    printf 'Nsight Compute is not installed; set INSTALL_NSIGHT_COMPUTE=1 to install it.\n'
+fi
 if ! command -v nvidia-smi >/dev/null 2>&1; then
     printf 'Warning: nvidia-smi was not found; this installer does not install GPU drivers. Ensure the VM image provides a working NVIDIA driver.\n' >&2
 elif ! nvidia-smi --query-gpu=name,driver_version --format=csv,noheader; then
@@ -142,7 +209,6 @@ fi
 printf 'Using CMake %s\n' "$CMAKE_VERSION"
 
 HOST_CXX="$(command -v g++)"
-CUDA_COMPILER="$(command -v nvcc)"
 CMAKE_CONFIGURE=(cmake --preset release)
 if [[ "$(cmake --help)" == *"--fresh"* ]]; then
     CMAKE_CONFIGURE=(cmake --fresh --preset release)
@@ -151,6 +217,7 @@ fi
 "${CMAKE_CONFIGURE[@]}" \
     "-DCMAKE_CUDA_HOST_COMPILER=$HOST_CXX" \
     "-DCMAKE_CUDA_COMPILER=$CUDA_COMPILER" \
+    "-DCUDAToolkit_ROOT=$CUDA_TOOLKIT_ROOT" \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build --preset release --parallel
 bash "$PROJECT_ROOT/ModelDownloader/runner.sh"
