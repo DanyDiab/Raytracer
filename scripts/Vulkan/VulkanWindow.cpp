@@ -36,7 +36,7 @@ VulkanWindow::VulkanWindow(
         throw std::runtime_error("GLFW createWindow failed");
     }
 
-    registerKeyboardInputReader(ctx.window);
+    Input::registerKeyboardInputReader(ctx.window);
 }
 
 VulkanWindow::~VulkanWindow(){

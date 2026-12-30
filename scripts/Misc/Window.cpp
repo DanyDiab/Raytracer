@@ -13,7 +13,7 @@ int Window::createWindow(){
     }
 
     glfwMakeContextCurrent(window);
-    registerKeyboardInputReader(window);
+    Input::registerKeyboardInputReader(window);
 
     return 1;
 }
