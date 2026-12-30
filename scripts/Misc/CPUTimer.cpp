@@ -56,7 +56,7 @@ double Time::CPUTimer::lapTimeAndAdvance(){
 }
 
 void Time::CPUTimer::addEventToLaps(double time, std::string tag){
-    
+
     Time::LapEvent event{
         .time = time,
         .tag = tag

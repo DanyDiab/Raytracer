@@ -8,6 +8,7 @@
 #include "CameraRayGenerationInfo.hpp"
 
 #include <cuda_runtime.h>
+#include <glm/ext/vector_uint4_sized.hpp>
 #include <glm/vec3.hpp>
 #include <memory>
 #include <vector>
@@ -41,8 +42,23 @@ class Camera{
         );
 
         CameraRayGenerationInfo GetRayGenerationInfo() const;
+        void RenderToBuffer(
+            Scenes::SceneInfo& sceneInfo,
+            int renderingFlags,
+            glm::u8vec4* outputPixels,
+            bool swapRedBlue,
+            std::optional<unsigned long long> seed = std::nullopt
+        );
 
     private:
+        std::vector<glm::vec3> RenderImpl(
+            Scenes::SceneInfo& sceneInfo,
+            int renderingFlags,
+            std::optional<unsigned long long> seed,
+            glm::u8vec4* outputPixels,
+            bool swapRedBlue
+        );
+
         Raytracer::Transform transform;
         std::vector<Raytracer::Ray> rays;
         std::vector<Raytracer::HitRecord> hitRecords;

@@ -15,9 +15,9 @@ Time::GPUTimer::GPUTimer(bool enabled, cudaStream_t stream){
 
 void Time::GPUTimer::addMarker(std::string groupName){
     if(!enabled) return;
-    
+
     cudaEvent_t event;
-    
+
     cudaEventCreate(&event);
     cudaEventRecord(event, stream);
 
@@ -37,7 +37,7 @@ void Time::GPUTimer::addMarker(std::string groupName){
 void Time::GPUTimer::syncGroup(std::string groupName){
     auto groupIt = markers.find(groupName);
     Time::Group group = groupIt->second;
-    
+
     group.complete = true;
     cudaEventSynchronize(group.events.at(group.events.size() - 1));
 }
@@ -49,7 +49,7 @@ float Time::GPUTimer::totalGroupTime(std::string groupName){
 
     Time::Group group = groupIt->second;
     if(group.events.empty()) return -1.0f;
-    
+
     if(!group.complete){
         syncGroup(groupName);
     }
@@ -84,14 +84,14 @@ float Time::GPUTimer::avgGroupMarkerTime(std::string groupName){
 
     Time::Group group = groupIt->second;
     if(group.events.empty()) return -1.0f;
-    
+
     if(!group.complete){
         syncGroup(groupName);
     }
 
     std::vector<float> times = getGroupTimes(group);
     float totalMS = 0;
-    
+
     for(const auto& time : times){
         totalMS += time;
     }
@@ -112,13 +112,13 @@ void Time::GPUTimer::printAllGroupTimes(){
         std::cout << "--------------------" "\n";
 
         std::vector<float> times = getGroupTimes(group.second);
-        
+
         int index = 0;
         float totalTime = 0;
         for(const auto& time : times){
             std::cout << "time " << index << ": " << time << "\n";
             totalTime+= time;
-            index++; 
+            index++;
         }
         std::cout << "Total Group Time: " << totalTime << "\n";
 
@@ -126,4 +126,3 @@ void Time::GPUTimer::printAllGroupTimes(){
         std::cout << "\n\n";
     }
 }
-

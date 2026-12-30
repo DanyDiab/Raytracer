@@ -9,7 +9,6 @@
 #include <vulkan/vulkan_core.h>
 
 #include "../headers/Shaders/ShaderLoader.hpp"
-#include "../headers/Vulkan/Vulkan.hpp"
 
 ShaderLoader::ShaderLoader(VulkanContext& context) : ctx(context){}
 

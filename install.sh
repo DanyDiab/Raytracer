@@ -37,6 +37,8 @@ fi
     libxinerama-dev \
     libx11-dev \
     libxrandr-dev \
+    libvulkan-dev \
+    nvidia-cuda-toolkit \
     pkg-config \
     zlib1g-dev
 

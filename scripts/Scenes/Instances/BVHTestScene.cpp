@@ -37,7 +37,6 @@ Scenes::SceneInfo LoadBVHTestScene(){
 
     Scenes::ScenePrimitives primitives;
 
-
     Raytracer::Sphere sphere = Raytracer::Sphere{
         .radius = 50.0f,
         .position = glm::vec3(-20, 0, 0),

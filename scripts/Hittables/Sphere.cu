@@ -32,7 +32,7 @@ __device__ float SphereRayCollide(const Raytracer::Sphere sphere, const Raytrace
     float tMin = 0.001f;
 
     float sqrtdiscriminant = ::sqrt(discriminant);
-    
+
     // check 1st intersection
     float t1 = (-b - sqrtdiscriminant) / (2.0f * a);
     if (t1 >= tMin) {
@@ -44,7 +44,7 @@ __device__ float SphereRayCollide(const Raytracer::Sphere sphere, const Raytrace
     if (t2 >= tMin) {
         return t2;
     }
-    
+
     return -1.0f;
 
 }

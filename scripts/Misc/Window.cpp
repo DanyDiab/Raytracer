@@ -10,7 +10,7 @@ int Window::createWindow(){
         glfwTerminate();
         return 0;
     }
-    
+
     glfwMakeContextCurrent(window);
 
     return 1;
