@@ -46,13 +46,6 @@ Cornell box:
 4. run ```./build/Raytracer``` 
   - You can add ```-perf``` (show timing metrics) or ```-pro``` (show progress while rendering) flags
 
-The installer reuses a CUDA Toolkit with a working `nvcc` and the required CURAND header, found through `nvcc` or under `/usr/local/cuda*`. If no usable toolkit is found, it falls back to CUDA Toolkit 12.8 without installing a GPU driver. Set `CUDA_TOOLKIT_VERSION` to change the fallback version. To select a nonstandard existing installation or install the optional Nsight Compute profiler:
-
-```bash
-CUDA_TOOLKIT_ROOT=/opt/cuda ./install.sh
-INSTALL_NSIGHT_COMPUTE=1 ./install.sh
-```
-
 ## In Progress | Whats next
 - Scene Tools
 - Vulkan Rendering Tools using a UI
